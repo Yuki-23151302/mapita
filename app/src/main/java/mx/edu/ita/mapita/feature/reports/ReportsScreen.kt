@@ -1,0 +1,222 @@
+package mx.edu.ita.mapita.feature.reports
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AcUnit
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Build
+import androidx.compose.material.icons.outlined.Chair
+import androidx.compose.material.icons.outlined.CleaningServices
+import androidx.compose.material.icons.outlined.CloudUpload
+import androidx.compose.material.icons.outlined.Computer
+import androidx.compose.material.icons.outlined.ElectricalServices
+import androidx.compose.material.icons.automirrored.outlined.FactCheck
+import androidx.compose.material.icons.outlined.Lightbulb
+import androidx.compose.material.icons.outlined.Plumbing
+import androidx.compose.material.icons.outlined.Tv
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewModelScope
+import coil3.compose.AsyncImage
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+import mx.edu.ita.mapita.core.designsystem.component.MapitaButton
+import mx.edu.ita.mapita.core.designsystem.component.MapitaButtonStyle
+import mx.edu.ita.mapita.core.designsystem.component.MapitaCard
+import mx.edu.ita.mapita.core.designsystem.component.MapitaEmptyState
+import mx.edu.ita.mapita.core.designsystem.component.MapitaFilterChipRow
+import mx.edu.ita.mapita.core.designsystem.component.MapitaLoadingState
+import mx.edu.ita.mapita.core.designsystem.component.MapitaScreen
+import mx.edu.ita.mapita.core.designsystem.component.MapitaStatusBadge
+import mx.edu.ita.mapita.core.designsystem.theme.MapitaTheme
+import mx.edu.ita.mapita.core.designsystem.theme.Spacing
+import mx.edu.ita.mapita.core.model.EstadoReporte
+import mx.edu.ita.mapita.core.model.Reporte
+import mx.edu.ita.mapita.core.model.TipoIncidencia
+import mx.edu.ita.mapita.core.ui.Formatos
+import mx.edu.ita.mapita.core.ui.mapitaViewModel
+import mx.edu.ita.mapita.core.ui.tono
+import mx.edu.ita.mapita.data.repository.ReportRepository
+import java.io.File
+
+/** Filtros de la bandeja (Figura A.12). «En revisión» agrupa revisión y reparación. */
+enum class FiltroReporte(val etiqueta: String, val estados: Set<EstadoReporte>?) {
+    TODOS("Todos", null),
+    PENDIENTES("Pendientes", setOf(EstadoReporte.PENDIENTE)),
+    EN_REVISION("En revisión", setOf(EstadoReporte.EN_REVISION, EstadoReporte.EN_REPARACION)),
+    RESUELTOS("Resueltos", setOf(EstadoReporte.RESUELTO)),
+    RECHAZADOS("Rechazados", setOf(EstadoReporte.RECHAZADO));
+
+    fun incluye(r: Reporte) = estados == null || r.estado in estados
+}
+
+data class ReportsUiState(
+    val cargando: Boolean = true,
+    val filtro: FiltroReporte = FiltroReporte.TODOS,
+    val todos: List<Reporte> = emptyList(),
+) {
+    val visibles: List<Reporte> get() = todos.filter(filtro::incluye)
+    fun conteo(f: FiltroReporte) = todos.count(f::incluye)
+}
+
+class ReportsViewModel(repository: ReportRepository, usuarioId: String, verTodos: Boolean) : ViewModel() {
+    private val filtro = MutableStateFlow(FiltroReporte.TODOS)
+    val state: StateFlow<ReportsUiState> = combine(repository.bandeja(usuarioId, verTodos), filtro) { lista, f ->
+        ReportsUiState(cargando = false, filtro = f, todos = lista)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ReportsUiState())
+
+    fun filtrar(f: FiltroReporte) { filtro.value = f }
+}
+
+/**
+ * Bandeja «Reportes» (RF-11/RF-12): el alumno y el maestro ven sus reportes;
+ * el administrador ve todos para atenderlos.
+ */
+@Composable
+fun ReportsScreen(
+    usuarioId: String,
+    esAdministrador: Boolean,
+    onNuevo: () -> Unit,
+    onVer: (String) -> Unit,
+) {
+    val vm = mapitaViewModel(key = "reportes-$usuarioId") { c, _ -> ReportsViewModel(c.reportRepository, usuarioId, esAdministrador) }
+    val state by vm.state.collectAsStateWithLifecycle()
+
+    MapitaScreen(
+        title = if (esAdministrador) "Reportes e incidencias" else "Reportes",
+        contentWindowInsets = WindowInsets.statusBars,
+        floatingActionButton = {
+            ExtendedFloatingActionButton(
+                onClick = onNuevo,
+                icon = { Icon(Icons.Outlined.Add, contentDescription = null) },
+                text = { Text("Reportar falla") },
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
+            )
+        },
+    ) {
+        if (state.cargando) {
+            MapitaLoadingState()
+            return@MapitaScreen
+        }
+        MapitaFilterChipRow(
+            options = FiltroReporte.entries,
+            selected = state.filtro,
+            onSelect = vm::filtrar,
+            label = { it.etiqueta },
+            count = { state.conteo(it) },
+            contentPadding = PaddingValues(horizontal = Spacing.lg, vertical = Spacing.sm),
+        )
+        when {
+            state.todos.isEmpty() -> MapitaEmptyState(
+                icon = Icons.AutoMirrored.Outlined.FactCheck,
+                title = if (esAdministrador) "No hay reportes" else "Aún no has reportado fallas",
+                message = if (esAdministrador) "Cuando la comunidad reporte una falla aparecerá aquí."
+                else "¿Viste un aire acondicionado descompuesto o una lámpara rota? Repórtalo y sigue su atención.",
+                actionLabel = "Reportar falla",
+                onAction = onNuevo,
+            )
+            state.visibles.isEmpty() -> MapitaEmptyState(
+                icon = Icons.AutoMirrored.Outlined.FactCheck,
+                title = "Sin reportes «${state.filtro.etiqueta.lowercase()}»",
+                message = "Prueba con otro filtro.",
+                actionLabel = "Ver todos",
+                onAction = { vm.filtrar(FiltroReporte.TODOS) },
+            )
+            else -> LazyColumn(
+                contentPadding = PaddingValues(start = Spacing.lg, end = Spacing.lg, top = Spacing.sm, bottom = 96.dp),
+                verticalArrangement = Arrangement.spacedBy(Spacing.md),
+                modifier = Modifier.fillMaxSize(),
+            ) {
+                items(state.visibles, key = { it.id }) { r ->
+                    ReportCard(r, mostrarAutor = esAdministrador, onVer = { onVer(r.id) })
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ReportCard(r: Reporte, mostrarAutor: Boolean, onVer: () -> Unit) {
+    MapitaCard(onClick = onVer) {
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
+            ReportThumbnail(r)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.xxs)) {
+                Text(r.tipo.etiqueta, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text("${r.area} · ${r.edificioNombre}", style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(
+                    (if (mostrarAutor) "${r.autorNombre} · " else "") + Formatos.fechaHora(r.creadoEn),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MapitaTheme.colors.textSecondary,
+                )
+            }
+        }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+            MapitaStatusBadge(r.estado.etiqueta, r.estado.tono)
+            if (!r.sincronizado) {
+                Icon(Icons.Outlined.CloudUpload, contentDescription = null, tint = MapitaTheme.colors.textSecondary, modifier = Modifier.size(16.dp))
+                Text("Pendiente de envío", style = MaterialTheme.typography.labelSmall, color = MapitaTheme.colors.textSecondary)
+            }
+            Box(Modifier.weight(1f))
+            MapitaButton("Ver", onClick = onVer, style = MapitaButtonStyle.Outlined, fillWidth = false)
+        }
+    }
+}
+
+/** Primera foto del reporte o, si no tiene, el ícono del tipo de falla. */
+@Composable
+fun ReportThumbnail(r: Reporte, size: Int = 72) {
+    val foto = r.fotos.firstOrNull()
+    if (foto != null) {
+        AsyncImage(
+            model = File(foto),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.size(size.dp).clip(MaterialTheme.shapes.medium),
+        )
+    } else {
+        Box(
+            Modifier.size(size.dp).background(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.shapes.medium),
+            contentAlignment = Alignment.Center,
+        ) { Icon(r.tipo.icono, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size((size / 2).dp)) }
+    }
+}
+
+val TipoIncidencia.icono: ImageVector get() = when (this) {
+    TipoIncidencia.ELECTRICA -> Icons.Outlined.ElectricalServices
+    TipoIncidencia.CLIMA -> Icons.Outlined.AcUnit
+    TipoIncidencia.ILUMINACION -> Icons.Outlined.Lightbulb
+    TipoIncidencia.MOBILIARIO -> Icons.Outlined.Chair
+    TipoIncidencia.EQUIPO_COMPUTO -> Icons.Outlined.Computer
+    TipoIncidencia.PROYECTOR -> Icons.Outlined.Tv
+    TipoIncidencia.SANITARIOS -> Icons.Outlined.Plumbing
+    TipoIncidencia.LIMPIEZA -> Icons.Outlined.CleaningServices
+    TipoIncidencia.OTRO -> Icons.Outlined.Build
+}

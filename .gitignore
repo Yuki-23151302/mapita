@@ -1,0 +1,23 @@
+*.iml
+.gradle
+/local.properties
+/.idea/caches
+/.idea/libraries
+/.idea/modules.xml
+/.idea/workspace.xml
+/.idea/navEditor.xml
+/.idea/assetWizardSettings.xml
+.DS_Store
+/build
+/captures
+.externalNativeBuild
+.cxx
+local.properties
+
+# Contraseñas personales (modo local)
+cuentas.properties
+ACCESOS.md
+.kotlin
+
+# Configuración de Firebase (contiene la API key del proyecto; se comparte en privado)
+app/google-services.json

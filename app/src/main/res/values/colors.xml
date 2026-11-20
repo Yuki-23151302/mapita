@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Colores necesarios fuera de Compose (ícono, splash del sistema, barras).
+     La paleta completa vive en core/designsystem/theme/Color.kt. -->
+<resources>
+    <color name="brand_deep">#FF0C3C2E</color>
+    <color name="green_primary">#FF1B4332</color>
+    <color name="surface_light">#FFF7FAF8</color>
+</resources>

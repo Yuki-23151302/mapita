@@ -1,0 +1,13 @@
+rules_version = '2';
+// Reglas de Storage para mapITA (pegar en Firebase › Storage › Reglas).
+// Solo imágenes de hasta 10 MB dentro de reportes/{id}/.
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /reportes/{reporteId}/{archivo} {
+      allow write: if request.auth != null
+        && request.resource.size < 10 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+      allow read: if request.auth != null;
+    }
+  }
+}

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generado desde design-assets/logo/logo_mapita_isotipo.svg -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <group android:translateX="13.04" android:translateY="13.04" android:scaleX="0.08" android:scaleY="0.08">
+        <group android:translateX="-224" android:translateY="-160" android:scaleX="2" android:scaleY="2">
+        <path android:pathData="M295,180 L214,240" android:strokeColor="#FF71F2E9" android:strokeWidth="9" android:strokeLineCap="round"/>
+        <path android:pathData="M295,180 L373,240" android:strokeColor="#FF71F2E9" android:strokeWidth="9" android:strokeLineCap="round"/>
+        <path android:pathData="M214,240 L214,432" android:strokeColor="#FF71F2E9" android:strokeWidth="9" android:strokeLineCap="round"/>
+        <path android:pathData="M214,240 L295,337" android:strokeColor="#FF71F2E9" android:strokeWidth="9" android:strokeLineCap="round"/>
+        <path android:pathData="M373,240 L295,337" android:strokeColor="#FF71F2E9" android:strokeWidth="9" android:strokeLineCap="round"/>
+        <path android:pathData="M295,337 L214,432" android:strokeColor="#FF71F2E9" android:strokeWidth="9" android:strokeLineCap="round"/>
+        <path android:pathData="M295,337 L373,432" android:strokeColor="#FF71F2E9" android:strokeWidth="9" android:strokeLineCap="round"/>
+        <path android:pathData="M214,432 L295,490" android:strokeColor="#FF71F2E9" android:strokeWidth="9" android:strokeLineCap="round"/>
+        <path android:pathData="M295,490 L373,432" android:strokeColor="#FF71F2E9" android:strokeWidth="9" android:strokeLineCap="round"/>
+        <path android:pathData="M373,432 L450,492" android:strokeColor="#FF71F2E9" android:strokeWidth="9" android:strokeLineCap="round"/>
+        <path android:pathData="M450,492 L522,337" android:strokeColor="#FF71F2E9" android:strokeWidth="9" android:strokeLineCap="round"/>
+        <path android:pathData="M301.06,209.5 Q295,213 288.94,209.5 L272.48,200 Q266.42,196.5 266.42,189.5 L266.42,170.5 Q266.42,163.5 272.48,160 L288.94,150.5 Q295,147 301.06,150.5 L317.52,160 Q323.58,163.5 323.58,170.5 L323.58,189.5 Q323.58,196.5 317.52,200 Z M220.06,269.5 Q214,273 207.94,269.5 L191.48,260 Q185.42,256.5 185.42,249.5 L185.42,230.5 Q185.42,223.5 191.48,220 L207.94,210.5 Q214,207 220.06,210.5 L236.52,220 Q242.58,223.5 242.58,230.5 L242.58,249.5 Q242.58,256.5 236.52,260 Z M379.06,269.5 Q373,273 366.94,269.5 L350.48,260 Q344.42,256.5 344.42,249.5 L344.42,230.5 Q344.42,223.5 350.48,220 L366.94,210.5 Q373,207 379.06,210.5 L395.52,220 Q401.58,223.5 401.58,230.5 L401.58,249.5 Q401.58,256.5 395.52,260 Z M301.06,366.5 Q295,370 288.94,366.5 L272.48,357 Q266.42,353.5 266.42,346.5 L266.42,327.5 Q266.42,320.5 272.48,317 L288.94,307.5 Q295,304 301.06,307.5 L317.52,317 Q323.58,320.5 323.58,327.5 L323.58,346.5 Q323.58,353.5 317.52,357 Z M220.06,461.5 Q214,465 207.94,461.5 L191.48,452 Q185.42,448.5 185.42,441.5 L185.42,422.5 Q185.42,415.5 191.48,412 L207.94,402.5 Q214,399 220.06,402.5 L236.52,412 Q242.58,415.5 242.58,422.5 L242.58,441.5 Q242.58,448.5 236.52,452 Z M379.06,461.5 Q373,465 366.94,461.5 L350.48,452 Q344.42,448.5 344.42,441.5 L344.42,422.5 Q344.42,415.5 350.48,412 L366.94,402.5 Q373,399 379.06,402.5 L395.52,412 Q401.58,415.5 401.58,422.5 L401.58,441.5 Q401.58,448.5 395.52,452 Z M301.06,519.5 Q295,523 288.94,519.5 L272.48,510 Q266.42,506.5 266.42,499.5 L266.42,480.5 Q266.42,473.5 272.48,470 L288.94,460.5 Q295,457 301.06,460.5 L317.52,470 Q323.58,473.5 323.58,480.5 L323.58,499.5 Q323.58,506.5 317.52,510 Z M456.06,521.5 Q450,525 443.94,521.5 L427.48,512 Q421.42,508.5 421.42,501.5 L421.42,482.5 Q421.42,475.5 427.48,472 L443.94,462.5 Q450,459 456.06,462.5 L472.52,472 Q478.58,475.5 478.58,482.5 L478.58,501.5 Q478.58,508.5 472.52,512 Z M528.06,366.5 Q522,370 515.94,366.5 L499.48,357 Q493.42,353.5 493.42,346.5 L493.42,327.5 Q493.42,320.5 499.48,317 L515.94,307.5 Q522,304 528.06,307.5 L544.52,317 Q550.58,320.5 550.58,327.5 L550.58,346.5 Q550.58,353.5 544.52,357 Z" android:fillColor="#FF71F2E9"/>
+        <path android:pathData="M284.5,260 a10.5,10.5 0 1,0 21,0 a10.5,10.5 0 1,0 -21,0Z" android:fillColor="#FFFFFFFF"/>
+        <path android:pathData="M284.5,413 a10.5,10.5 0 1,0 21,0 a10.5,10.5 0 1,0 -21,0Z" android:fillColor="#FFFFFFFF"/>
+        <path android:pathData="M361.5,338 a10.5,10.5 0 1,0 21,0 a10.5,10.5 0 1,0 -21,0Z" android:fillColor="#FFFFFFFF"/>
+        <path android:pathData="M438.5,388 a10.5,10.5 0 1,0 21,0 a10.5,10.5 0 1,0 -21,0Z" android:fillColor="#FFFFFFFF"/>
+        </group>
+    </group>
+</vector>

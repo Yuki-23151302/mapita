@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generado desde design-assets/logo/logo_mapita_noti.svg -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <group android:translateX="-3.726" android:translateY="-3.756" android:scaleX="0.031" android:scaleY="0.031">
+        <group android:translateX="-181.61" android:translateY="-64.75" android:scaleX="1.885" android:scaleY="1.885">
+        <path android:pathData="M466.9,282 L518,217" android:strokeColor="#FFFFFFFF" android:strokeWidth="10" android:strokeLineCap="round"/>
+        <path android:pathData="M177 439V260.956H236.457V279.681Q243.027 272.454 251.568 267.526Q268.65 258 289.673 258Q313.653 258 332.049 270.154Q340.918 276.396 347.16 285.922Q354.715 276.724 364.898 270.154Q383.951 258 408.917 258Q429.612 258 445.872 266.377Q462.132 274.753 471.495 292.163Q480.857 309.574 480.857 337.167V439H418.443V347.35Q418.443 328.298 411.216 319.593Q403.989 310.887 391.506 310.887Q382.637 310.887 375.41 315.158Q368.183 319.428 364.241 328.133Q360.299 336.838 360.299 350.635V439H297.886V347.35Q297.886 328.298 290.823 319.593Q283.76 310.887 270.949 310.887Q261.751 310.887 254.689 315.158Q247.626 319.428 243.52 328.133Q239.414 336.838 239.414 350.635V439Z" android:fillColor="#FFFFFFFF"/>
+        <path android:pathData="M524.93,258 Q518,262 511.07,258 L485.96,243.5 Q479.03,239.5 479.03,231.5 L479.03,202.5 Q479.03,194.5 485.96,190.5 L511.07,176 Q518,172 524.93,176 L550.04,190.5 Q556.97,194.5 556.97,202.5 L556.97,231.5 Q556.97,239.5 550.04,243.5 Z" android:fillColor="#FFFFFFFF"/>
+        <path android:pathData="M491,319.5 a14.5,14.5 0 1,0 29,0 a14.5,14.5 0 1,0 -29,0Z" android:fillColor="#FFFFFFFF"/>
+        </group>
+    </group>
+</vector>

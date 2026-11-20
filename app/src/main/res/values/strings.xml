@@ -1,0 +1,107 @@
+<resources>
+    <string name="app_name">mapITA</string>
+    <string name="app_tagline">Conectividad y Localización Inteligente</string>
+    <string name="cd_logo_mapita">Logotipo de mapITA</string>
+
+    <!-- Navegación principal (etiquetas visibles en la barra inferior) -->
+    <string name="nav_inicio">Inicio</string>
+    <string name="nav_reportes">Reportes</string>
+    <string name="nav_clases">Clases</string>
+    <string name="nav_eventos">Eventos</string>
+    <string name="nav_perfil">Perfil</string>
+    <string name="nav_panel">Panel</string>
+
+    <!-- Acciones comunes -->
+    <string name="action_back">Regresar</string>
+    <string name="action_retry">Reintentar</string>
+    <string name="action_cancel">Cancelar</string>
+    <string name="action_clear_search">Borrar búsqueda</string>
+
+    <!-- Estados del sistema -->
+    <string name="state_loading">Cargando…</string>
+    <string name="state_offline">Sin conexión. Mostrando información guardada.</string>
+    <string name="state_error_generic">Algo salió mal. Intenta de nuevo.</string>
+    <string name="search_placeholder">Buscar clase, salón o edificio</string>
+    <string name="search_no_results">No encontramos «%1$s»</string>
+    <string name="search_no_results_hint">Revisa la ortografía o prueba con el nombre del edificio (p. ej. «L-2»).</string>
+
+    <!-- Onboarding -->
+    <string name="onb_skip">Omitir</string>
+    <string name="onb_next">Siguiente</string>
+    <string name="onb_start">Comenzar</string>
+    <string name="onb_welcome">Bienvenido</string>
+    <string name="onb_page_indicator">Página %1$d de %2$d</string>
+    <string name="onb_1_title">Mapa interactivo</string>
+    <string name="onb_1_body">Explora el instituto en 2.5D y ubica cada edificio, aula y servicio.</string>
+    <string name="onb_2_title">Búsqueda y rutas</string>
+    <string name="onb_2_body">Encuentra aulas, clases y edificios en segundos y llega con indicaciones paso a paso.</string>
+    <string name="onb_3_title">Tu día en un solo lugar</string>
+    <string name="onb_3_body">Horarios, avisos de cambio de salón, eventos y reportes de fallas, según tu perfil.</string>
+
+    <!-- Inicio de sesión -->
+    <string name="login_title">Iniciar Sesión</string>
+    <string name="login_subtitle">Usa tu número de control y tu contraseña institucional.</string>
+    <string name="login_control">Número de Control</string>
+    <string name="login_control_help">8 dígitos</string>
+    <string name="login_password">Contraseña</string>
+    <string name="login_forgot">¿Olvidaste tu contraseña?</string>
+    <string name="login_submit">Iniciar Sesión</string>
+    <string name="login_or">o</string>
+    <string name="login_guest">Entrar como invitado</string>
+    <string name="login_guest_hint">Como invitado puedes ver el mapa, buscar edificios y consultar eventos.</string>
+    <string name="login_err_control_empty">Escribe tu número de control</string>
+    <string name="login_err_control_format">El número de control tiene 8 dígitos</string>
+    <string name="login_err_password_empty">Escribe tu contraseña</string>
+    <string name="login_err_credentials">Número de control o contraseña incorrectos.</string>
+    <string name="login_err_disabled">Tu cuenta está desactivada. Acude al Departamento de Sistemas.</string>
+    <string name="login_err_offline">Necesitas conexión a internet para iniciar sesión por primera vez.</string>
+
+    <!-- Recuperar contraseña -->
+    <string name="rec_title">Recupera tu acceso</string>
+    <string name="rec_body">Escribe tu correo institucional y te enviaremos un enlace para crear una nueva contraseña.</string>
+    <string name="rec_email">Correo institucional</string>
+    <string name="rec_email_help">ejemplo: l20150001@aguascalientes.tecnm.mx</string>
+    <string name="rec_submit">Enviar Enlace</string>
+    <string name="rec_help">Si tienes problemas para acceder, dirígete al Departamento de Sistemas.</string>
+    <string name="rec_err_empty">Escribe tu correo institucional</string>
+    <string name="rec_err_domain">Usa tu correo @aguascalientes.tecnm.mx</string>
+    <string name="rec_err_unknown">No encontramos una cuenta con ese correo.</string>
+    <string name="rec_err_offline">Sin conexión. Conéctate a internet para recibir el enlace.</string>
+    <string name="rec_ok_title">Revisa tu correo</string>
+    <string name="rec_ok_body">Enviamos un enlace a %1$s. Ábrelo desde tu teléfono para crear una nueva contraseña.</string>
+    <string name="rec_ok_spam">¿No lo encuentras? Revisa la carpeta de spam.</string>
+    <string name="rec_resend">Reenviar enlace</string>
+    <string name="rec_resend_in">Podrás reenviarlo en %1$d s</string>
+    <string name="rec_resent">Enlace reenviado</string>
+    <string name="rec_back_login">Volver a Inicio de Sesión</string>
+
+    <!-- Contenedor principal -->
+    <string name="home_greeting">Hola, %1$s</string>
+    <string name="home_guest_greeting">Hola, visitante</string>
+    <string name="home_map_pending_title">Mapa del campus en preparación</string>
+    <string name="home_map_pending_body">Estamos integrando el plano del instituto. Pronto podrás ver los edificios en 2.5D y trazar rutas desde aquí.</string>
+    <string name="gate_title_clases">Inicia sesión para ver tus clases</string>
+    <string name="gate_title_reportes">Inicia sesión para reportar una falla</string>
+    <string name="gate_body">Como invitado puedes usar el mapa, el buscador y los eventos. Para lo demás necesitas tu cuenta institucional.</string>
+    <string name="gate_action">Iniciar sesión</string>
+    <string name="soon_title">%1$s llegará pronto</string>
+    <string name="soon_body">Esta sección se está construyendo en la siguiente etapa del proyecto.</string>
+
+    <!-- Perfil -->
+    <string name="profile_title">Perfil</string>
+    <string name="profile_control">Número de control</string>
+    <string name="profile_email">Correo</string>
+    <string name="profile_career">Carrera</string>
+    <string name="profile_settings">Ajustes de la aplicación</string>
+    <string name="profile_settings_desc">Mapa, notificaciones, permisos e idioma</string>
+    <string name="profile_support">Ayuda y contacto</string>
+    <string name="profile_support_desc">Preguntas frecuentes y equipo de soporte</string>
+    <string name="profile_logout">Cerrar sesión</string>
+    <string name="profile_logout_confirm_title">¿Cerrar sesión?</string>
+    <string name="profile_logout_confirm_body">Tendrás que escribir tu número de control y contraseña para volver a entrar.</string>
+    <string name="profile_guest_title">Estás como invitado</string>
+    <string name="profile_guest_body">Inicia sesión para ver tus clases, reportar fallas y recibir avisos de cambio de salón.</string>
+
+    <!-- Soporte: escribir aquí el correo oficial de soporte de mapITA. Vacío = botón «Contáctanos» deshabilitado. -->
+    <string name="support_email" translatable="false">soportemapita@aguascalientes.tecnm.mx</string>
+</resources>
