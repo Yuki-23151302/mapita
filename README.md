@@ -16,7 +16,11 @@ administrativo, con experiencia diferenciada por rol (Invitado, Alumno, Maestro,
 | Arquitectura | MVVM · repositorios · `AppContainer` (inyección manual) |
 | Navegación | Navigation Compose con rutas tipadas (kotlinx.serialization) |
 | Persistencia offline-first | Room (SQLite) · DataStore |
-| Nube | Firebase: Firestore + Storage (reportes), Cloud Messaging (avisos) |
+| Nube | Firebase **Authentication** (correo/contraseña + anónimo) y **Cloud Firestore** en tiempo real (JSON con kotlinx.serialization) |
+| Segundo plano | WorkManager (recordatorios de clase y sincronización cada 15 min, aun con la app cerrada) |
+| Pase de lista QR | ZXing (genera el QR) · Google Code Scanner (lo lee sin pedir permiso de cámara) |
+| Idiomas | Español, inglés y francés (*per-app language* de AndroidX) |
+| Seguridad | Inicio de sesión biométrico (AndroidX Biometric) |
 | Imágenes | Coil 3 |
 | Mínimo / objetivo | Android 8.0 (API 26) / API 37 |
 
@@ -35,7 +39,8 @@ APK optimizado para presentar: `./gradlew :app:assembleRelease` → `app/build/o
 app/src/main/java/mx/edu/ita/mapita/
 ├── core/          designsystem (tokens + componentes), model, map, notifications, network, storage, security, ui
 ├── data/          local (Room: entidades, DAOs), repository, seed (datos de prueba)
-├── feature/       auth, home, search, location, clases (student/teacher), events, reports, admin, settings, profile, main
+├── feature/       auth, home, search, location, clases (student/teacher), events, reports, admin, settings, profile,
+│                  contact, rate, legal, stats, main
 ├── navigation/    rutas, barra inferior por rol, host del flujo de acceso
 ├── MainActivity.kt · MapitaApp.kt · AppViewModel.kt
 design-assets/     logotipos, plano oficial, contrato GeoJSON, cuentas de prueba
@@ -47,22 +52,38 @@ docs/              matriz de la rúbrica
 |---|---|---|
 | 0–1 | Proyecto, sistema de diseño, íconos | ✅ |
 | 2–3 | Room, datos de prueba, acceso por rol, invitado | ✅ |
-| 4 | Mapa 2.5D, rutas A*, navegación paso a paso | ⏳ en espera del GeoJSON del campus |
+| 4 | Mapa 3D (MapLibre, sin conexión) con ficha por elemento · rutas y navegación paso a paso | 🟡 Mapa 3D listo; rutas pendientes |
 | 5 | Alumno: horario, resumen, justificantes, cambio de salón, eventos | ✅ |
 | 6 | Maestro: estado de clase, pase de lista, cambio de salón, justificantes | ✅ |
 | 7 | Reportes de incidencias con fotos, seguimiento y atención | ✅ |
 | 8 | Administración: panel, usuarios, eventos, mapa | ✅ |
 | 9 | Ajustes, notificaciones locales, permisos, ayuda | ✅ |
 | 10 | Revisión de calidad, búsqueda, build de release | ✅ |
+| 11 | Rúbrica DAPDM: 3 idiomas, tema oscuro, drawer, registro, biometría, contacto, valoración, legales, estadísticas, CRUD en Firestore | ✅ |
 
-### Firebase (proyecto `mapita-f86a6`)
-- **Reportes**: se guardan primero en el teléfono y se suben a Firestore (`reportes/{id}`). Configurado en la consola: *Authentication › Anónimo* y *Firestore* (`us-central1`, reglas de [`docs/firebase/firestore.rules`](docs/firebase/firestore.rules)).
-- **Fotos**: el proyecto está en el plan gratuito (Spark), que no incluye Storage; las fotos se quedan en el teléfono y el documento indica `fotosEnTelefono`. Si algún día se activa el plan Blaze y Storage (con [`docs/firebase/storage.rules`](docs/firebase/storage.rules)), los reportes nuevos suben sus fotos sin cambiar la app.
-- **Avisos remotos**: Cloud Messaging, tema `avisos`. En la consola (Messaging › Nueva campaña) se puede agregar el dato `tipo` = `reportes` | `eventos` | `horario` | `clases`.
-- El inicio de sesión sigue siendo local hasta que el instituto proporcione las cuentas reales.
+### Firebase (proyecto `mapita-f86a6`, plan Spark)
+**Authentication** — activar *Correo electrónico/contraseña* y *Anónimo*.
+- Al iniciar sesión con internet, la app entra también a Firebase con `l<control>@aguascalientes.tecnm.mx` (si la cuenta no existe, la crea). Sin internet entra solo con la cuenta local.
+- Invitado = sesión anónima (solo lee la cartelera). «Olvidé mi contraseña» envía el correo de Firebase.
+- Las reglas deducen el rol del correo: administrador `l99000001@…`, maestros `l90010001@…`–`l90010007@…`. Conviene crear esas cuentas en la consola (Authentication › Agregar usuario) para que nadie más las reclame.
+
+**Cloud Firestore** (`us-central1`) — escucha en tiempo real (`data/repository/SincronizacionNube.kt`) → Room; las pantallas leen de Room, así que sin internet se ve lo último descargado.
+
+| Colección | Escribe | Recibe al instante |
+|---|---|---|
+| `eventos/{id}` | Administrador (Gestión de eventos) | Todos: la cartelera |
+| `reportes/{id}` | Alumno o maestro (Reportar falla); el administrador cambia el estado | Administrador: reportes nuevos (con notificación) · autor: el estado |
+| `clases/{claseId}` | Maestro: estado de la clase y cambio de salón | Alumnos del grupo: aviso «Cambio de salón» y notificación |
+| `asistencias/{clase}_{fecha}_{alumno}` | Maestro (lista) o alumno (código QR) | Maestro: lista en vivo · alumno: sus estadísticas |
+| `sesiones_lista/{clase}_{fecha}_{código}` | Maestro: genera el QR con un **cupo** (alumnos presentes); vence en 10 min, al llenarse el cupo o al cerrarlo | Maestro: contador de escaneos. Cada escaneo descuenta el cupo en una transacción; se necesita internet (sin registros «en cola») |
+| `mapa/campus` | Administrador: «Subir mapa actualizado» publica el GeoJSON validado (≤ 900 KB, versión creciente) | Todos, incluido el invitado: el mapa 3D se reemplaza al llegar una versión nueva; sin nube se usa el incluido en la app |
+| `valoraciones/{uid}` | Cada cuenta, la suya (CRUD) | — |
+
+- Reglas: copiar [`docs/firebase/firestore.rules`](docs/firebase/firestore.rules) en *Firestore Database › Reglas* y **Publicar**.
+- Storage y Cloud Functions requieren el plan Blaze: las fotos se quedan en el teléfono y los avisos con la app cerrada los genera WorkManager (`core/notifications/RecordatoriosWorker.kt`). Cloud Messaging es opcional.
 
 ### Pendiente
-- **Mapa del campus**: `design-assets/mapa/campus_ita.geojson` (o subirlo desde Panel › Administración del mapa).
+- **Mapa del campus**: etiquetado en `design-assets/mapa/campus_etiquetado.geojson` (formato 2, ver `GEOJSON_CONTRATO.md`); la app lo trae incluido (`app/src/main/assets/mapa/campus_ita.geojson`) y el administrador puede reemplazarlo en su teléfono desde Panel › Administración del mapa › Subir mapa actualizado. Se dibuja en 3D con MapLibre (sin teselas ni token; altura = pisos × 3.5 m). Faltan pisos, puertas de la mayoría de los edificios y el cálculo de rutas con las líneas `ruta`.
 - **Catálogo de salones**: el edificio de los salones del horario real es provisional (`data/seed/SeedCampus.kt`).
 - **Llave de firma** propia para publicar en Play Store.
-- **Inglés**: los textos de pantalla deben moverse a `strings.xml` para traducirse.
+- **Datos de contacto**: el teléfono y WhatsApp de soporte son de ejemplo (`support_phone`, `support_whatsapp` en `strings.xml`).

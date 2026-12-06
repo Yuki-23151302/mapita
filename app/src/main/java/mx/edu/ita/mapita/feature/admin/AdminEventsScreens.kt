@@ -1,5 +1,9 @@
 package mx.edu.ita.mapita.feature.admin
 
+import androidx.compose.ui.res.stringResource
+import mx.edu.ita.mapita.R
+import mx.edu.ita.mapita.core.ui.Texto
+import mx.edu.ita.mapita.core.ui.texto
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -87,12 +91,12 @@ import java.time.LocalTime
 class AdminEventsViewModel(private val repository: AdminRepository) : ViewModel() {
     val eventos: StateFlow<List<Evento>?> = repository.eventos().map<List<Evento>, List<Evento>?> { it }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
-    private val _aviso = MutableStateFlow<String?>(null)
-    val aviso: StateFlow<String?> = _aviso.asStateFlow()
+    private val _aviso = MutableStateFlow<Texto?>(null)
+    val aviso: StateFlow<Texto?> = _aviso.asStateFlow()
 
     fun eliminar(e: Evento) = viewModelScope.launch {
         repository.eliminarEvento(e.id)
-        _aviso.value = "Se eliminó «${e.titulo}»"
+        _aviso.value = texto(R.string.evadm_deleted, e.titulo)
     }
 
     fun avisoMostrado() { _aviso.value = null }
@@ -107,10 +111,11 @@ fun AdminEventsScreen(onBack: () -> Unit, onNuevo: () -> Unit, onEditar: (String
     val snackbar = remember { SnackbarHostState() }
     var eliminar by remember { mutableStateOf<Evento?>(null) }
 
-    LaunchedEffect(aviso) { aviso?.let { snackbar.showSnackbar(it); vm.avisoMostrado() } }
+    val avisoTexto = aviso?.resolver()
+    LaunchedEffect(avisoTexto) { avisoTexto?.let { snackbar.showSnackbar(it); vm.avisoMostrado() } }
 
     MapitaScreen(
-        title = "Gestión de Eventos",
+        title = stringResource(R.string.evadm_title),
         onBack = onBack,
         snackbarHostState = snackbar,
         contentWindowInsets = WindowInsets.statusBars,
@@ -118,7 +123,7 @@ fun AdminEventsScreen(onBack: () -> Unit, onNuevo: () -> Unit, onEditar: (String
             ExtendedFloatingActionButton(
                 onClick = onNuevo,
                 icon = { Icon(Icons.Outlined.Add, contentDescription = null) },
-                text = { Text("Nuevo evento") },
+                text = { Text(stringResource(R.string.evadm_new)) },
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary,
             )
@@ -127,7 +132,7 @@ fun AdminEventsScreen(onBack: () -> Unit, onNuevo: () -> Unit, onEditar: (String
         val lista = eventos
         when {
             lista == null -> MapitaLoadingState()
-            lista.isEmpty() -> MapitaEmptyState(Icons.Outlined.EventBusy, "Sin eventos publicados", "Publica el primero con «Nuevo evento».", actionLabel = "Nuevo evento", onAction = onNuevo)
+            lista.isEmpty() -> MapitaEmptyState(Icons.Outlined.EventBusy, stringResource(R.string.evadm_empty), stringResource(R.string.evadm_empty_body), actionLabel = stringResource(R.string.evadm_new), onAction = onNuevo)
             else -> LazyColumn(
                 contentPadding = PaddingValues(start = Spacing.lg, end = Spacing.lg, top = Spacing.lg, bottom = 96.dp),
                 verticalArrangement = Arrangement.spacedBy(Spacing.md),
@@ -137,15 +142,15 @@ fun AdminEventsScreen(onBack: () -> Unit, onNuevo: () -> Unit, onEditar: (String
                     val pasado = e.fin.isBefore(LocalDateTime.now())
                     MapitaCard {
                         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-                            MapitaStatusBadge(e.categoria.etiqueta, BadgeTone.Brand)
-                            if (pasado) MapitaStatusBadge("Finalizado", BadgeTone.Neutral)
+                            MapitaStatusBadge(stringResource(e.categoria.etiqueta), BadgeTone.Brand)
+                            if (pasado) MapitaStatusBadge(stringResource(R.string.evadm_finished), BadgeTone.Neutral)
                         }
                         Text(e.titulo, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         Text("${Formatos.fechaLarga(e.inicio.toLocalDate())} · ${Formatos.rangoHoras(e.inicio.toLocalTime(), e.fin.toLocalTime())}", style = MaterialTheme.typography.bodySmall, color = MapitaTheme.colors.textSecondary)
                         Text(e.lugar, style = MaterialTheme.typography.bodySmall, color = MapitaTheme.colors.textSecondary)
                         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                            MapitaButton("Editar", onClick = { onEditar(e.id) }, style = MapitaButtonStyle.Outlined, leadingIcon = Icons.Outlined.Edit, modifier = Modifier.weight(1f))
-                            MapitaButton("Eliminar", onClick = { eliminar = e }, style = MapitaButtonStyle.Outlined, leadingIcon = Icons.Outlined.Delete, modifier = Modifier.weight(1f))
+                            MapitaButton(stringResource(R.string.action_edit), onClick = { onEditar(e.id) }, style = MapitaButtonStyle.Outlined, leadingIcon = Icons.Outlined.Edit, modifier = Modifier.weight(1f))
+                            MapitaButton(stringResource(R.string.action_delete), onClick = { eliminar = e }, style = MapitaButtonStyle.Outlined, leadingIcon = Icons.Outlined.Delete, modifier = Modifier.weight(1f))
                         }
                     }
                 }
@@ -157,12 +162,12 @@ fun AdminEventsScreen(onBack: () -> Unit, onNuevo: () -> Unit, onEditar: (String
         MapitaDialog(
             icon = Icons.Outlined.Delete,
             iconTint = MapitaTheme.colors.danger,
-            title = "¿Eliminar el evento?",
-            message = "«${e.titulo}» dejará de aparecer en la cartelera. Esta acción no se puede deshacer.",
-            confirmLabel = "Eliminar",
+            title = stringResource(R.string.evadm_delete_title),
+            message = stringResource(R.string.evadm_delete_body, e.titulo),
+            confirmLabel = stringResource(R.string.action_delete),
             confirmStyle = MapitaButtonStyle.Danger,
             onConfirm = { vm.eliminar(e); eliminar = null },
-            dismissLabel = "Cancelar",
+            dismissLabel = stringResource(R.string.action_cancel),
             onDismiss = { eliminar = null },
         )
     }
@@ -182,7 +187,8 @@ data class EventFormState(
     val fecha: LocalDate? = null,
     val inicio: LocalTime? = null,
     val fin: LocalTime? = null,
-    val errores: Map<String, String> = emptyMap(),
+    /** Campo → mensaje de error (recurso de texto). */
+    val errores: Map<String, Int> = emptyMap(),
     val guardando: Boolean = false,
     val guardado: Boolean = false,
     /** Valores al abrir el formulario, para saber si hay cambios sin guardar. */
@@ -192,16 +198,16 @@ data class EventFormState(
     val hayCambios: Boolean get() = !cargando && !guardado && firma() != firmaInicial
 
     /** Validación del formulario; claves = nombre del campo. */
-    fun validar(hoy: LocalDate = LocalDate.now()): Map<String, String> = buildMap {
-        if (titulo.trim().length < 5) put("titulo", "Escribe un título de al menos 5 caracteres")
-        if (categoria == null) put("categoria", "Elige la categoría")
-        if (tipo.isBlank()) put("tipo", "Ej. Taller, Conferencia, Torneo")
-        if (edificio == null) put("edificio", "Elige el edificio para «Cómo Llegar»")
-        if (fecha == null) put("fecha", "Elige la fecha") else if (fecha.isBefore(hoy) && id == null) put("fecha", "La fecha ya pasó")
-        if (inicio == null) put("inicio", "Elige la hora de inicio")
-        if (fin == null) put("fin", "Elige la hora de fin")
-        if (inicio != null && fin != null && !fin.isAfter(inicio)) put("fin", "Debe ser después de la hora de inicio")
-        if (descripcion.trim().length < 10) put("descripcion", "Describe el evento (mínimo 10 caracteres)")
+    fun validar(hoy: LocalDate = LocalDate.now()): Map<String, Int> = buildMap {
+        if (titulo.trim().length < 5) put("titulo", R.string.evadm_err_title)
+        if (categoria == null) put("categoria", R.string.mapadm_err_category)
+        if (tipo.isBlank()) put("tipo", R.string.evadm_err_type)
+        if (edificio == null) put("edificio", R.string.evadm_err_building)
+        if (fecha == null) put("fecha", R.string.evadm_err_date) else if (fecha.isBefore(hoy) && id == null) put("fecha", R.string.evadm_err_past)
+        if (inicio == null) put("inicio", R.string.evadm_err_start)
+        if (fin == null) put("fin", R.string.evadm_err_end)
+        if (inicio != null && fin != null && !fin.isAfter(inicio)) put("fin", R.string.evadm_err_end_after)
+        if (descripcion.trim().length < 10) put("descripcion", R.string.evadm_err_desc)
     }
 }
 
@@ -258,42 +264,43 @@ fun EventFormScreen(eventoId: String?, onBack: () -> Unit) {
     val edificios by vm.edificios.collectAsStateWithLifecycle()
     var descartar by rememberSaveable { mutableStateOf(false) }
     val editando = eventoId != null
+    val err: @Composable (String) -> String? = { campo -> s.errores[campo]?.let { stringResource(it) } }
 
     LaunchedEffect(s.guardado) { if (s.guardado) onBack() }
     BackHandler(enabled = s.hayCambios) { descartar = true }
 
     MapitaScreen(
-        title = if (editando) "Editar evento" else "Nuevo evento",
+        title = stringResource(if (editando) R.string.evadm_edit else R.string.evadm_new),
         onBack = { if (s.hayCambios) descartar = true else onBack() },
         contentWindowInsets = WindowInsets.statusBars,
     ) {
         if (s.cargando) { MapitaLoadingState(); return@MapitaScreen }
         Box(Modifier.fillMaxWidth().imePadding().verticalScroll(rememberScrollState()), contentAlignment = Alignment.TopCenter) {
             Column(Modifier.widthIn(max = Sizing.ContentMaxWidth).fillMaxWidth().padding(Spacing.lg), verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
-                MapitaTextField(s.titulo, vm::onTitulo, "Título *", leadingIcon = Icons.Outlined.Title, errorMessage = s.errores["titulo"], maxLength = 80)
-                MapitaDropdownField("Categoría *", CategoriaEvento.entries, s.categoria, vm::onCategoria, { it.etiqueta }, errorMessage = s.errores["categoria"])
-                MapitaTextField(s.tipo, vm::onTipo, "Tipo de evento *", placeholder = "Taller, Conferencia, Torneo…", errorMessage = s.errores["tipo"], maxLength = 30)
-                MapitaDropdownField("Edificio *", edificios, s.edificio, vm::onEdificio, { it.nombre }, errorMessage = s.errores["edificio"])
-                MapitaTextField(s.lugar, vm::onLugar, "Lugar (detalle)", leadingIcon = Icons.Outlined.Place, placeholder = "Ej. Aula 61, planta alta", maxLength = 80)
-                MapitaDateField("Fecha *", s.fecha, vm::onFecha, errorMessage = s.errores["fecha"], minDate = minOf(LocalDate.now(), s.fecha ?: LocalDate.now()), maxDate = LocalDate.now().plusYears(1))
+                MapitaTextField(s.titulo, vm::onTitulo, stringResource(R.string.evadm_field_title), leadingIcon = Icons.Outlined.Title, errorMessage = err("titulo"), maxLength = 80)
+                MapitaDropdownField(stringResource(R.string.mapadm_category), CategoriaEvento.entries, s.categoria, vm::onCategoria, { stringResource(it.etiqueta) }, errorMessage = err("categoria"))
+                MapitaTextField(s.tipo, vm::onTipo, stringResource(R.string.evadm_field_type), placeholder = stringResource(R.string.evadm_field_type_ph), errorMessage = err("tipo"), maxLength = 30)
+                MapitaDropdownField(stringResource(R.string.evadm_field_building), edificios, s.edificio, vm::onEdificio, { it.nombre }, errorMessage = err("edificio"))
+                MapitaTextField(s.lugar, vm::onLugar, stringResource(R.string.evadm_field_place), leadingIcon = Icons.Outlined.Place, placeholder = stringResource(R.string.evadm_field_place_ph), maxLength = 80)
+                MapitaDateField(stringResource(R.string.evadm_field_date), s.fecha, vm::onFecha, errorMessage = err("fecha"), minDate = minOf(LocalDate.now(), s.fecha ?: LocalDate.now()), maxDate = LocalDate.now().plusYears(1))
                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                    MapitaTimeField("Inicio *", s.inicio, vm::onInicio, Modifier.weight(1f), s.errores["inicio"])
-                    MapitaTimeField("Fin *", s.fin, vm::onFin, Modifier.weight(1f), s.errores["fin"])
+                    MapitaTimeField(stringResource(R.string.evadm_field_start), s.inicio, vm::onInicio, Modifier.weight(1f), err("inicio"))
+                    MapitaTimeField(stringResource(R.string.evadm_field_end), s.fin, vm::onFin, Modifier.weight(1f), err("fin"))
                 }
-                MapitaTextField(s.descripcion, vm::onDescripcion, "Descripción *", leadingIcon = Icons.Outlined.EditNote, singleLine = false, minLines = 4, maxLength = 500, errorMessage = s.errores["descripcion"], imeAction = ImeAction.Default)
-                MapitaButton(if (editando) "Guardar cambios" else "Publicar evento", onClick = vm::guardar, loading = s.guardando)
+                MapitaTextField(s.descripcion, vm::onDescripcion, stringResource(R.string.evadm_field_desc), leadingIcon = Icons.Outlined.EditNote, singleLine = false, minLines = 4, maxLength = 500, errorMessage = err("descripcion"), imeAction = ImeAction.Default)
+                MapitaButton(stringResource(if (editando) R.string.action_save_changes else R.string.evadm_publish), onClick = vm::guardar, loading = s.guardando)
             }
         }
     }
 
     if (descartar) {
         MapitaDialog(
-            title = "¿Salir sin guardar?",
-            message = "Los cambios del evento se perderán.",
-            confirmLabel = "Salir sin guardar",
+            title = stringResource(R.string.discard_title),
+            message = stringResource(R.string.evadm_discard_body),
+            confirmLabel = stringResource(R.string.discard_confirm),
             confirmStyle = MapitaButtonStyle.Danger,
             onConfirm = { descartar = false; onBack() },
-            dismissLabel = "Seguir editando",
+            dismissLabel = stringResource(R.string.discard_keep),
             onDismiss = { descartar = false },
         )
     }

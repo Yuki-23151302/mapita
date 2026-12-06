@@ -45,4 +45,13 @@ object MapitaPalette {
     val Neutral400 = Color(0xFF9AA5A0)
     val Neutral600 = Color(0xFF5C6B64)      // Texto secundario (contraste AA sobre blanco)
     val Neutral900 = Color(0xFF16201C)      // Texto principal
+
+    // Modo oscuro
+    val DarkBackground = Color(0xFF0F1714)
+    val DarkSurface = Color(0xFF17211D)
+    val DarkText = Color(0xFFE3ECE7)
+    val DarkTextSecondary = Color(0xFFA9B8B1)
+    val DarkPrimary = Color(0xFF74C69D)     // Verde aclarado: contraste AA sobre fondo oscuro
+    val DarkOnPrimary = Color(0xFF08281E)
+    val DarkGold = Color(0xFFE0C15A)
 }

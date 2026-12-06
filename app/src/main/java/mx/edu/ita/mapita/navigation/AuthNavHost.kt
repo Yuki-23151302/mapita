@@ -11,6 +11,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import mx.edu.ita.mapita.feature.auth.login.LoginScreen
+import mx.edu.ita.mapita.feature.auth.register.RegisterScreen
+import mx.edu.ita.mapita.feature.legal.LegalScreen
 import mx.edu.ita.mapita.feature.auth.onboarding.OnboardingScreen
 import mx.edu.ita.mapita.feature.auth.recover.RecoverConfirmationScreen
 import mx.edu.ita.mapita.feature.auth.recover.RecoverPasswordScreen
@@ -19,7 +21,7 @@ private const val DURACION_MS = 280
 
 /**
  * Flujo de acceso: Onboarding (solo primera vez) → Iniciar Sesión →
- * Recuperar contraseña → Confirmación. Al iniciar sesión o entrar como
+ * Recuperar contraseña → Confirmación, o Crear cuenta → Términos. Al iniciar sesión o entrar como
  * invitado, [mx.edu.ita.mapita.AppViewModel] cambia a la app principal.
  */
 @Composable
@@ -45,7 +47,16 @@ fun AuthNavHost(
             })
         }
         composable<LoginRoute> {
-            LoginScreen(onForgotPassword = { nav.navigate(RecuperarRoute) { launchSingleTop = true } })
+            LoginScreen(
+                onForgotPassword = { nav.navigate(RecuperarRoute) { launchSingleTop = true } },
+                onRegister = { nav.navigate(RegistroRoute) { launchSingleTop = true } },
+            )
+        }
+        composable<RegistroRoute> {
+            RegisterScreen(onBack = { nav.popBackStack() }, onVerTerminos = { nav.navigate(LegalRoute(0)) { launchSingleTop = true } })
+        }
+        composable<LegalRoute> { entry ->
+            LegalScreen(inicial = entry.toRoute<LegalRoute>().pestana, onBack = { nav.popBackStack() }, onAyudaCompleta = null)
         }
         composable<RecuperarRoute> {
             RecoverPasswordScreen(

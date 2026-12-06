@@ -1,5 +1,9 @@
 package mx.edu.ita.mapita.feature.events
 
+import androidx.compose.ui.res.stringResource
+import kotlinx.coroutines.launch
+import java.time.format.TextStyle
+import mx.edu.ita.mapita.R
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -76,6 +80,11 @@ data class EventsUiState(
 class EventsViewModel(repository: EventRepository) : ViewModel() {
     private val filtro = MutableStateFlow<CategoriaEvento?>(null)
 
+    init {
+        // Firestore (CRUD de «eventos»): trae la cartelera de la nube; sin red se usa la copia local.
+        viewModelScope.launch { runCatching { repository.sincronizar() } }
+    }
+
     val state: StateFlow<EventsUiState> = combine(repository.proximos(), filtro) { eventos, f ->
         EventsUiState(
             cargando = false,
@@ -105,28 +114,28 @@ fun EventsScreen(onVerDetalle: (String) -> Unit) {
     val vm = mapitaViewModel { c, _ -> EventsViewModel(c.eventRepository) }
     val state by vm.state.collectAsStateWithLifecycle()
 
-    MapitaScreen(title = "Eventos", contentWindowInsets = WindowInsets.statusBars) {
+    MapitaScreen(title = stringResource(R.string.nav_eventos), contentWindowInsets = WindowInsets.statusBars) {
         when {
             state.cargando -> MapitaLoadingState()
             state.total == 0 -> MapitaEmptyState(
                 icon = Icons.Outlined.EventBusy,
-                title = "No hay eventos próximos",
-                message = "Cuando el instituto publique talleres, conferencias o actividades, aparecerán aquí.",
+                title = stringResource(R.string.ev_none),
+                message = stringResource(R.string.ev_none_body),
             )
             else -> {
                 MapitaFilterChipRow(
                     options = state.filtros,
                     selected = state.filtro,
                     onSelect = vm::filtrar,
-                    label = { it?.etiqueta ?: "Todos" },
+                    label = { if (it == null) stringResource(R.string.users_filter_all) else stringResource(it.etiqueta) },
                     contentPadding = PaddingValues(horizontal = Spacing.lg, vertical = Spacing.sm),
                 )
                 if (state.eventos.isEmpty()) {
                     MapitaEmptyState(
                         icon = Icons.Outlined.EventBusy,
-                        title = "Sin eventos en esta categoría",
-                        message = "Prueba con otra categoría o elige «Todos».",
-                        actionLabel = "Ver todos",
+                        title = stringResource(R.string.ev_none_cat),
+                        message = stringResource(R.string.ev_none_cat_body),
+                        actionLabel = stringResource(R.string.ev_view_all),
                         onAction = { vm.filtrar(null) },
                     )
                 } else {
@@ -150,14 +159,14 @@ private fun EventCard(evento: Evento, onVerDetalle: () -> Unit) {
             DateBlock(evento)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-                    MapitaStatusBadge(evento.categoria.etiqueta, BadgeTone.Brand)
+                    MapitaStatusBadge(stringResource(evento.categoria.etiqueta), BadgeTone.Brand)
                     MapitaStatusBadge(evento.tipo, BadgeTone.Neutral)
                 }
                 Text(evento.titulo, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text(evento.lugar, style = MaterialTheme.typography.bodySmall, color = MapitaTheme.colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
-        MapitaButton("Ver Detalles", onClick = onVerDetalle, style = MapitaButtonStyle.Outlined, fillWidth = false, modifier = Modifier.align(Alignment.End))
+        MapitaButton(stringResource(R.string.ev_view_details), onClick = onVerDetalle, style = MapitaButtonStyle.Outlined, fillWidth = false, modifier = Modifier.align(Alignment.End))
     }
 }
 
@@ -173,7 +182,7 @@ private fun DateBlock(evento: Evento) {
         verticalArrangement = Arrangement.Center,
     ) {
         Text("${evento.inicio.dayOfMonth}", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onPrimary)
-        Text(Formatos.fechaCorta(evento.inicio.toLocalDate()).substringAfter(' ').uppercase(Formatos.locale), style = MaterialTheme.typography.labelMedium, color = MapitaTheme.colors.brandMint)
+        Text(evento.inicio.month.getDisplayName(TextStyle.SHORT, Formatos.locale).trimEnd('.').uppercase(Formatos.locale), style = MaterialTheme.typography.labelMedium, color = MapitaTheme.colors.brandMint)
     }
 }
 
@@ -185,15 +194,15 @@ fun EventDetailScreen(eventoId: String, onBack: () -> Unit, onComoLlegar: (edifi
     val vm = mapitaViewModel(key = "evento-$eventoId") { c, _ -> EventDetailViewModel(c.eventRepository, eventoId) }
     val resultado by vm.evento.collectAsStateWithLifecycle()
 
-    MapitaScreen(title = "Detalle del evento", onBack = onBack, contentWindowInsets = WindowInsets.statusBars) {
+    MapitaScreen(title = stringResource(R.string.ev_detail_title), onBack = onBack, contentWindowInsets = WindowInsets.statusBars) {
         val r = resultado
         when {
             r == null -> MapitaLoadingState()
             r.isFailure -> MapitaEmptyState(
                 icon = Icons.Outlined.EventBusy,
-                title = "Este evento ya no está disponible",
-                message = "Es posible que lo hayan cancelado o que ya haya terminado.",
-                actionLabel = "Volver a la cartelera",
+                title = stringResource(R.string.ev_gone),
+                message = stringResource(R.string.ev_gone_body),
+                actionLabel = stringResource(R.string.ev_back_list),
                 onAction = onBack,
             )
             else -> EventDetailContent(r.getOrThrow(), onComoLlegar)
@@ -209,18 +218,18 @@ private fun EventDetailContent(e: Evento, onComoLlegar: (String) -> Unit) {
             verticalArrangement = Arrangement.spacedBy(Spacing.md),
         ) {
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-                MapitaStatusBadge(e.categoria.etiqueta, BadgeTone.Brand)
+                MapitaStatusBadge(stringResource(e.categoria.etiqueta), BadgeTone.Brand)
                 MapitaStatusBadge(e.tipo, BadgeTone.Neutral)
             }
             Text(e.titulo, style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.semantics { heading() })
             MapitaCard {
-                DetailRow(Icons.Outlined.Today, "Fecha", Formatos.fechaLarga(e.inicio.toLocalDate()))
-                DetailRow(Icons.Outlined.Schedule, "Horario", Formatos.rangoHoras(e.inicio.toLocalTime(), e.fin.toLocalTime()))
-                DetailRow(Icons.Outlined.Place, "Ubicación", e.lugar)
+                DetailRow(Icons.Outlined.Today, stringResource(R.string.ev_date), Formatos.fechaLarga(e.inicio.toLocalDate()))
+                DetailRow(Icons.Outlined.Schedule, stringResource(R.string.ev_time), Formatos.rangoHoras(e.inicio.toLocalTime(), e.fin.toLocalTime()))
+                DetailRow(Icons.Outlined.Place, stringResource(R.string.ev_place), e.lugar)
             }
-            Text("Descripción", style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+            Text(stringResource(R.string.ev_description), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
             Text(e.descripcion, style = MaterialTheme.typography.bodyLarge)
-            MapitaButton("Cómo Llegar", onClick = { onComoLlegar(e.edificioId) }, style = MapitaButtonStyle.Secondary, leadingIcon = Icons.Outlined.Directions)
+            MapitaButton(stringResource(R.string.action_how_to_get), onClick = { onComoLlegar(e.edificioId) }, style = MapitaButtonStyle.Secondary, leadingIcon = Icons.Outlined.Directions)
         }
     }
 }

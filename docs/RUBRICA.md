@@ -5,6 +5,52 @@ Rutas relativas a `app/src/main/java/mx/edu/ita/mapita/`.
 
 ---
 
+## Rúbrica DAPDM (nivel Excelente, 100–95)
+
+| # | Criterio | Estado | Evidencia |
+|---|---|---|---|
+| 1 | Diseño visual Material Design, texto legible y sin errores | ✅ | Material 3 + tokens (`core/designsystem`), tema claro **y oscuro** (`theme/Theme.kt`), textos revisados en `res/values*/strings.xml` |
+| 2a | Ícono propio | ✅ | `res/mipmap-anydpi/ic_launcher*.xml` (adaptativo, con versión monocromática) |
+| 2b | 3 pantallas en horizontal | ✅ | Registro, Contacto y Estadísticas a **dos columnas**; riel lateral (`MapitaNavRail`) en todas las secciones |
+| 2c | 3 idiomas | ✅ | Español (`values`), inglés (`values-en`), francés (`values-fr`); 680+ cadenas; fechas y pisos según idioma (`core/ui/Formatters.kt`) |
+| 2d | Cambio de idioma desde menú desplegable | ✅ | Ajustes › Idioma (`ExposedDropdownMenu`) y ícono 🌐 de la barra superior (`core/ui/IdiomaMenu.kt`); usa *per-app language* de AndroidX (`core/ui/Idiomas.kt`), también en Ajustes de Android |
+| 3a | Sigue la arquitectura de información | ✅ | Secciones por rol (`navigation/TopLevelDestination.kt`), flujos de 1–3 taps (tabla de la sección 4) |
+| 3b | Drawer + Bottom Navigation + Tabs | ✅ | Drawer `feature/main/MapitaDrawer.kt` (☰ en la barra superior) · barra inferior por rol · pestañas en Clases y en Términos |
+| 3c | Íconos de acción rápida en la Top App Bar | ✅ | Inicio: menú, buscar, idioma y ajustes (`feature/home/HomeScreen.kt`); ☰ en cada sección principal |
+| 3d | Intents externos | ✅ | `core/ui/AppsExternas.kt`: correo, WhatsApp, llamada, SMS, web/Facebook, mapas (`geo:`), compartir; cámara y Ajustes del sistema |
+| 4 | Mínimo 14 pantallas | ✅ (31) | Ver tabla «Pantallas» abajo |
+| 5 | Login biométrico | ✅ | `core/security/Biometria.kt` (BiometricPrompt, huella/rostro); se activa en Ajustes › Seguridad y aparece en Inicio de sesión |
+| 6a | Sin ANR | ✅ | Room/DataStore en corrutinas, Firestore con límite de 10 s fuera del hilo principal, listas *lazy* |
+| 6b | Sin librerías de depuración en release | ✅ | Solo `debugImplementation` (tooling, test-manifest); release con R8 (`isMinifyEnabled = true`) |
+| 6c | Funciona en la última versión de Android | ✅ | `compileSdk`/`targetSdk` 37, *edge-to-edge*, permisos en tiempo de ejecución |
+| 7 | Base de datos NoSQL en la nube, JSON, CRUD | ✅ | **Cloud Firestore** (ver «Firestore» abajo) |
+| 8 | Control de versiones GitHub + Android Studio | ⚠️ acción del equipo | https://github.com/Yuki-23151302/mapita.git — hacer *commit* y *push* desde Android Studio (Git › Commit / Push) |
+| — | Mapa 2.5D y rutas | ⏳ **Pendiente — GeoJSON por entregar después** | Pantalla provisional `MapPlaceholderScreen`; módulo listo para recibir `campus_ita.geojson` (`core/map/`) |
+
+### Pantallas (31)
+Splash · Onboarding · Inicio de sesión · Registro · Recuperar contraseña · Inicio (dashboard por rol) ·
+Panel del administrador · Mapa (provisional, *Pendiente — GeoJSON*) · Búsqueda · Ubicación del edificio ·
+Clases del alumno · Solicitar justificante · Clases del maestro · Pase de lista · Eventos · Detalle de evento ·
+Reportes · Reportar falla · Detalle del reporte · Perfil · Ajustes (idioma, tema, biometría) · Ayuda ·
+**Contacto** (correo, WhatsApp, llamada, SMS, Facebook) · **Valorar la app** · **Términos / Privacidad / Licencia / Ayuda** ·
+**Estadísticas** · Usuarios · Editar usuario · Administración del mapa · Gestión de eventos · Formulario de evento.
+
+### Firebase Authentication + Cloud Firestore en tiempo real
+| Pieza | Archivo |
+|---|---|
+| Dependencia | `app/build.gradle.kts` (`firebase-auth` y `firebase-firestore` con BoM) · `google-services.json` (no se sube a git) |
+| Autenticación | `data/remote/FirebaseSesion.kt` (correo/contraseña, anónimo para invitado, restablecer contraseña) usado por `LocalAuthRepository` |
+| Tiempo real | `data/repository/SincronizacionNube.kt`: `addSnapshotListener` → Room según el rol (eventos, reportes, clases, asistencias) |
+| JSON | `data/remote/firestore/FirestoreJson.kt` (kotlinx.serialization ↔ documento) · DTOs `@Serializable` en `FirestoreDtos.kt` |
+| CRUD genérico | `data/remote/firestore/FirestoreCollection.kt`: `guardar` (crear/actualizar), `actualizar`, `obtener`, `listar`, `eliminar` |
+| `eventos` | Crear/editar/eliminar desde Gestión de eventos; llegan en vivo a todos (`data/repository/EventCloudSync.kt`) |
+| `reportes` | Crear al enviar un reporte (aparece en el panel del administrador) y actualizar su estado (`data/remote/FirebaseReportUploader.kt`) |
+| `clases` · `asistencias` · `sesiones_lista` | Cambio de salón/estado y pase de lista con QR (`data/remote/FirestoreAcademico.kt`) |
+| `valoraciones` | CRUD completo en Valorar la app (`feature/rate/RateAppScreen.kt`) |
+| Reglas | [`docs/firebase/firestore.rules`](firebase/firestore.rules): rol por correo de Firebase Auth, cada alumno solo ve lo suyo |
+| Pruebas | `FirestoreJsonTest` (ida y vuelta JSON ↔ mapa de Firestore) · `PaseDeListaQrTest` (código, QR, retardo, recordatorios) |
+
+---
 ## 1. Jerarquía clara y adaptación móvil
 | Evidencia | Dónde |
 |---|---|
@@ -34,6 +80,8 @@ Rutas relativas a `app/src/main/java/mx/edu/ita/mapita/`.
 | Atender cambio de salón | Trazar nueva ruta (1) | 2 |
 | Reportar una falla | Reportes → Reportar falla → Enviar | 2 |
 | Pasar lista | Clases → Pase de lista → Guardar | 2 |
+| Pase de lista con QR | Maestro: Pase de lista → Pase de lista con código QR → cupo → Generar · Alumno: Clases → Registrar asistencia → Escanear | 3 + 2 |
+| Marcar a quien llegó tarde | Pase de lista → Buscar alumno → Presente/Retardo → Guardar | 3 |
 | Atender reporte (admin) | Reportes → Ver → Aceptar | 2 |
 | Editar usuario (admin) | Panel → Usuarios → Editar | **3** (máximo) |
 
@@ -52,9 +100,9 @@ Retroalimentación: indicadores de carga en botones, barra de progreso al subir 
 
 ## 7. Estructura y organización del proyecto
 ```
-core/        designsystem (theme, component, catalog) · model · network · notifications · map · storage · security · ui
+core/        designsystem (theme, component, catalog) · model · network · notifications · map · storage · security · ui (idiomas, intents)
 data/        local (entity, dao, Room) · repository · seed
-feature/     auth · home · clases (student, teacher, common) · events · reports · admin · location · search · settings · profile · main
+feature/     auth (login, register, recover) · home · clases (student, teacher, common) · events · reports · admin · location · search · settings · profile · contact · rate · legal · stats · main
 navigation/  rutas tipadas, barra por rol, host de acceso
 ```
 Nombres de pantallas alineados a los frames de Figma (`Inicio de Sesión`, `Recuperar Contraseña`, `Cambio de Salón`, `Panel Admin`…).
@@ -107,5 +155,5 @@ Nombres de pantallas alineados a los frames de Figma (`Inicio de Sesión`, `Recu
 
 ## Calidad (Etapa 10)
 - **Android Lint**: 0 errores; las advertencias se corrigieron salvo la sugerencia de subir el BOM de Compose a 2026.11.01, que exige el SDK 37.1 (no instalado).
-- **31 pruebas unitarias** (RBAC, contraseñas, asistencia, pase de lista, reportes, validador GeoJSON, eventos, avisos, búsqueda).
+- **45 pruebas unitarias** (RBAC, contraseñas, asistencia, pase de lista y código QR, recordatorios, reportes, validador GeoJSON, eventos, avisos, búsqueda, registro, JSON de Firestore).
 - **Build de release** con R8: 3.5 MB (vs. 22 MB de depuración), probado en emulador sin cierres.

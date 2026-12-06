@@ -20,7 +20,10 @@ class CampusRepository(private val dao: CampusDao) {
 }
 
 /** Cartelera de eventos (RF-10). */
-class EventRepository(private val dao: EventoDao) {
+class EventRepository(private val dao: EventoDao, private val nube: EventCloudSync? = null) {
+    /** Consulta la cartelera en Cloud Firestore; false si no hubo conexión. */
+    suspend fun sincronizar(): Boolean = nube?.sincronizar() ?: false
+
     /** Eventos que no han terminado, del más próximo al más lejano. */
     fun proximos(): Flow<List<Evento>> = dao.proximos(LocalDateTime.now()).map { l -> l.map { it.toModel() } }
     fun evento(id: String): Flow<Evento?> = dao.observar(id).map { it?.toModel() }

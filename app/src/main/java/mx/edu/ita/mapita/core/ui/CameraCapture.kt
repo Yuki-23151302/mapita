@@ -1,5 +1,7 @@
 package mx.edu.ita.mapita.core.ui
 
+import androidx.compose.ui.res.stringResource
+import mx.edu.ita.mapita.R
 import android.Manifest
 import android.app.Activity
 import android.content.Intent
@@ -70,12 +72,12 @@ fun rememberCameraCapture(onFoto: (String) -> Unit): CameraCaptureState {
 
     if (mostrarExplicacion) {
         MapitaPermissionDialog(
-            title = "Permiso de cámara",
+            title = stringResource(R.string.cam_title),
             rationale = if (deniegoPermanente)
-                "Desactivaste el acceso a la cámara. Para tomar fotos de evidencia, actívalo en Ajustes › Permisos. También puedes elegir fotos de tu galería."
+                stringResource(R.string.cam_denied)
             else
-                "mapITA usa la cámara solo para tomar fotos de la falla o de tu justificante. Puedes elegir fotos de tu galería si prefieres.",
-            confirmLabel = if (deniegoPermanente) "Abrir ajustes" else "Permitir cámara",
+                stringResource(R.string.cam_rationale),
+            confirmLabel = stringResource(if (deniegoPermanente) R.string.cam_open_settings else R.string.cam_allow),
             onConfirm = {
                 mostrarExplicacion = false
                 if (deniegoPermanente) {

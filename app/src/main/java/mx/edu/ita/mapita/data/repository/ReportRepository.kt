@@ -27,11 +27,14 @@ data class NuevoReporte(
 
 /**
  * Destino remoto de los reportes. Con Firebase configurado se usa
- * `FirebaseReportUploader` (Firestore + Storage); sin él, [SinServidor].
+ * `FirebaseReportUploader` (Cloud Firestore); sin él, [SinServidor].
  */
 fun interface ReportUploader {
     /** Devuelve true si el servidor confirmó la recepción. */
     suspend fun subir(reporte: ReporteEntity): Boolean
+
+    /** Registra en el servidor el nuevo estado de un reporte ya enviado. */
+    suspend fun actualizarEstado(id: String, estado: EstadoReporte, nota: String?) = Unit
 }
 
 /** Modo local de demostración: no hay servidor; el reporte queda «pendiente de envío». */
@@ -76,7 +79,7 @@ class ReportRepository(
         )
         db.withTransaction {
             dao.guardar(entidad)
-            dao.agregarSeguimiento(SeguimientoReporteEntity(reporteId = id, estado = EstadoReporte.PENDIENTE, fecha = ahora, nota = "Reporte creado"))
+            dao.agregarSeguimiento(SeguimientoReporteEntity(reporteId = id, estado = EstadoReporte.PENDIENTE, fecha = ahora, nota = null))
         }
         sincronizarPendientes()
         return id
@@ -90,6 +93,7 @@ class ReportRepository(
                 SeguimientoReporteEntity(reporteId = id, estado = estado, fecha = LocalDateTime.now(), nota = nota?.trim()?.ifEmpty { null }),
             )
         }
+        runCatching { uploader.actualizarEstado(id, estado, nota?.trim()?.ifEmpty { null }) }
     }
 
     /** Intenta subir los reportes creados sin conexión. Devuelve cuántos se enviaron. */

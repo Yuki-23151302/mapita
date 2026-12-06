@@ -83,6 +83,22 @@ import mx.edu.ita.mapita.navigation.PanelRoute
 import mx.edu.ita.mapita.navigation.PerfilRoute
 import mx.edu.ita.mapita.navigation.ReportesRoute
 import mx.edu.ita.mapita.navigation.TopLevelDestination
+import mx.edu.ita.mapita.navigation.ContactoRoute
+import mx.edu.ita.mapita.navigation.EstadisticasRoute
+import mx.edu.ita.mapita.navigation.LegalRoute
+import mx.edu.ita.mapita.navigation.MapaRoute
+import mx.edu.ita.mapita.navigation.ValorarRoute
+import mx.edu.ita.mapita.feature.contact.ContactScreen
+import mx.edu.ita.mapita.feature.legal.LegalScreen
+import mx.edu.ita.mapita.feature.rate.RateAppScreen
+import mx.edu.ita.mapita.feature.stats.StatsScreen
+import mx.edu.ita.mapita.core.designsystem.component.LocalAbrirMenu
+import androidx.compose.material3.DrawerValue
+import androidx.compose.material3.ModalNavigationDrawer
+import androidx.compose.material3.rememberDrawerState
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 
 /**
  * Contenedor de la app autenticada (o invitado): barra inferior según el rol
@@ -134,11 +150,32 @@ fun MainScaffold(
             restoreState = true
         }
     }
+    // Panel de navegación (drawer): se abre con ☰ en las secciones principales.
+    val drawer = rememberDrawerState(DrawerValue.Closed)
+    val scope = rememberCoroutineScope()
+    val abrirMenu: () -> Unit = { scope.launch { drawer.open() } }
+    val irDesdeMenu: (Any) -> Unit = { ruta -> scope.launch { drawer.close() }; nav.navigate(ruta) { launchSingleTop = true } }
+
     // Teléfono en horizontal (poca altura): la navegación pasa a un riel lateral
     // para dejar el alto disponible al contenido (Material: layouts adaptativos).
     val alturaCompacta = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() } < 480.dp
     val mostrarNavegacion = actual != null
 
+    ModalNavigationDrawer(
+        drawerState = drawer,
+        // Solo se desliza desde las secciones principales; en las internas manda «Regresar».
+        gesturesEnabled = drawer.isOpen || mostrarNavegacion,
+        drawerContent = {
+            MapitaDrawerContent(
+                sesion = sesion,
+                secciones = destinos,
+                seccionActual = actual,
+                onSeccion = { d -> scope.launch { drawer.close() }; irA(items.first { it.route == d.name }) },
+                onDestino = irDesdeMenu,
+            )
+        },
+    ) {
+    CompositionLocalProvider(LocalAbrirMenu provides abrirMenu) {
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         bottomBar = {
@@ -173,6 +210,8 @@ fun MainScaffold(
                     sesion = sesion,
                     onVerSalon = verUbicacion,
                     onBuscar = { nav.navigate(BusquedaRoute) { launchSingleTop = true } },
+                    onAjustes = { nav.navigate(AjustesRoute) { launchSingleTop = true } },
+                    onMapa = { nav.navigate(MapaRoute) { launchSingleTop = true } },
                 )
             }
             composable<PanelRoute> {
@@ -231,6 +270,7 @@ fun MainScaffold(
                     onIniciarSesion = onIniciarSesion,
                     onAjustes = { nav.navigate(AjustesRoute) { launchSingleTop = true } },
                     onAyuda = { nav.navigate(AyudaRoute) { launchSingleTop = true } },
+                    onDestino = { nav.navigate(it) { launchSingleTop = true } },
                 )
             }
 
@@ -302,16 +342,38 @@ fun MainScaffold(
                 )
             }
             composable<AjustesRoute>(enterTransition = { slideIn() }, popExitTransition = { slideOut() }) {
-                SettingsScreen(rol = sesion.rol, onBack = { nav.popBackStack() })
+                SettingsScreen(rol = sesion.rol, usuarioId = sesion.usuario?.id, onBack = { nav.popBackStack() })
             }
             composable<AyudaRoute>(enterTransition = { slideIn() }, popExitTransition = { slideOut() }) {
-                SupportScreen(onBack = { nav.popBackStack() })
+                SupportScreen(onBack = { nav.popBackStack() }, onContacto = { nav.navigate(ContactoRoute) { launchSingleTop = true } })
+            }
+            composable<ContactoRoute>(enterTransition = { slideIn() }, popExitTransition = { slideOut() }) {
+                ContactScreen(onBack = { nav.popBackStack() })
+            }
+            composable<ValorarRoute>(enterTransition = { slideIn() }, popExitTransition = { slideOut() }) {
+                RateAppScreen(rol = sesion.rol, usuarioId = sesion.usuario?.id, onBack = { nav.popBackStack() })
+            }
+            composable<EstadisticasRoute>(enterTransition = { slideIn() }, popExitTransition = { slideOut() }) {
+                StatsScreen(alumnoId = alumnoId, onBack = { nav.popBackStack() })
+            }
+            composable<LegalRoute>(enterTransition = { slideIn() }, popExitTransition = { slideOut() }) { entry ->
+                LegalScreen(
+                    inicial = entry.toRoute<LegalRoute>().pestana,
+                    onBack = { nav.popBackStack() },
+                    onAyudaCompleta = { nav.navigate(AyudaRoute) { launchSingleTop = true } },
+                )
+            }
+            composable<MapaRoute>(enterTransition = { slideIn() }, popExitTransition = { slideOut() }) {
+                MapaCampusScreen(onBack = { nav.popBackStack() }, onBuscar = { nav.navigate(BusquedaRoute) { launchSingleTop = true } })
             }
             composable<JustificanteNuevoRoute>(enterTransition = { slideIn() }, popExitTransition = { slideOut() }) {
                 if (alumnoId != null) ExcuseFormScreen(alumnoId = alumnoId, onBack = { nav.popBackStack() })
             }
         }
       }
+    }
+
+    }
     }
 
     // Aviso global de cambio de salón (overlay sobre cualquier sección del alumno).

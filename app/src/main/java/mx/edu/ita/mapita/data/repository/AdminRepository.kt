@@ -1,5 +1,9 @@
 package mx.edu.ita.mapita.data.repository
 
+import mx.edu.ita.mapita.core.ui.Texto
+import mx.edu.ita.mapita.core.ui.texto
+import androidx.annotation.StringRes
+import mx.edu.ita.mapita.R
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
@@ -48,7 +52,7 @@ data class EventoEditable(
 )
 
 /** Funciones exclusivas del administrador (RF-13, RBAC). */
-class AdminRepository(private val db: MapitaDatabase) {
+class AdminRepository(private val db: MapitaDatabase, private val nube: EventCloudSync? = null) {
     private val usuarios = db.usuarioDao()
     private val campus = db.campusDao()
     private val reportes = db.reporteDao()
@@ -84,9 +88,10 @@ class AdminRepository(private val db: MapitaDatabase) {
     /** Desactivar impide iniciar sesión y cierra la sesión abierta (CP-13). */
     suspend fun cambiarActivo(id: String, activo: Boolean) = usuarios.cambiarActivo(id, activo)
 
-    /** Devuelve un mensaje de error o null si se guardó. */
-    suspend fun actualizarUsuario(id: String, nombre: String, correo: String, carrera: String?): String? {
-        if (usuarios.contarCorreo(correo.trim(), id) > 0) return "Ese correo ya pertenece a otra cuenta"
+    /** Devuelve el mensaje de error (recurso de texto) o null si se guardó. */
+    @StringRes
+    suspend fun actualizarUsuario(id: String, nombre: String, correo: String, carrera: String?): Int? {
+        if (usuarios.contarCorreo(correo.trim(), id) > 0) return R.string.users_err_email_taken
         usuarios.actualizarDatos(id, nombre.trim(), correo.trim().lowercase(), carrera?.trim()?.ifEmpty { null })
         return null
     }
@@ -97,11 +102,16 @@ class AdminRepository(private val db: MapitaDatabase) {
 
     suspend fun guardarEvento(e: EventoEditable): String {
         val id = e.id ?: ("ev-" + UUID.randomUUID().toString().take(8))
-        eventos.guardar(EventoEntity(id, e.titulo.trim(), e.categoria, e.tipo.trim(), e.descripcion.trim(), e.edificioId, e.lugar.trim(), e.inicio, e.fin, null))
+        val entidad = EventoEntity(id, e.titulo.trim(), e.categoria, e.tipo.trim(), e.descripcion.trim(), e.edificioId, e.lugar.trim(), e.inicio, e.fin, null)
+        eventos.guardar(entidad)
+        nube?.publicar(entidad)          // Firestore: registrar / modificar
         return id
     }
 
-    suspend fun eliminarEvento(id: String) = eventos.eliminar(id)
+    suspend fun eliminarEvento(id: String) {
+        eventos.eliminar(id)
+        nube?.retirar(id)                // Firestore: eliminar
+    }
 
     // ── Edificios ──
     /** null = automático por horario; true/false = abierto/cerrado forzado. */
@@ -111,9 +121,9 @@ class AdminRepository(private val db: MapitaDatabase) {
     suspend fun nuevoEdificio(
         id: String, nombre: String, categoria: CategoriaUbicacion, pisos: Int, apertura: LocalTime?, cierre: LocalTime?,
         existentes: Set<String>,
-    ): String? {
+    ): Texto? {
         val clave = id.trim().uppercase()
-        if (clave in existentes) return "Ya existe un edificio con la clave $clave"
+        if (clave in existentes) return texto(R.string.map_err_duplicate_key, clave)
         campus.guardarEdificio(EdificioEntity(clave, nombre.trim(), categoria, pisos, apertura, cierre, null, emptyList()))
         return null
     }

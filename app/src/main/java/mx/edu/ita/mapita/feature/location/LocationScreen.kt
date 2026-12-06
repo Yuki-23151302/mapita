@@ -1,5 +1,7 @@
 package mx.edu.ita.mapita.feature.location
 
+import androidx.compose.ui.res.stringResource
+import mx.edu.ita.mapita.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -89,15 +91,15 @@ fun LocationScreen(edificioId: String, salonId: String?, onBack: () -> Unit) {
     val vm = mapitaViewModel(key = "ubicacion-$edificioId-$salonId") { c, _ -> LocationViewModel(c.campusRepository, edificioId, salonId) }
     val state by vm.state.collectAsStateWithLifecycle()
 
-    MapitaScreen(title = state.edificio?.nombre ?: "Ubicación", onBack = onBack, contentWindowInsets = WindowInsets.statusBars) {
+    MapitaScreen(title = state.edificio?.nombre ?: stringResource(R.string.ev_place), onBack = onBack, contentWindowInsets = WindowInsets.statusBars) {
         val edificio = state.edificio
         when {
             state.cargando -> MapitaLoadingState()
             edificio == null -> MapitaEmptyState(
                 icon = Icons.Outlined.LocationOff,
-                title = "No encontramos este lugar",
-                message = "Puede que el edificio haya cambiado de nombre. Búscalo de nuevo desde Inicio.",
-                actionLabel = "Regresar",
+                title = stringResource(R.string.loc_not_found),
+                message = stringResource(R.string.loc_not_found_body),
+                actionLabel = stringResource(R.string.action_back),
                 onAction = onBack,
             )
             else -> LocationContent(edificio, state.salones, state.destino)
@@ -118,7 +120,7 @@ private fun LocationContent(edificio: Edificio, salones: List<Salon>, destino: S
         ) {
             if (destino != null) {
                 MapitaCard(style = MapitaCardStyle.Brand) {
-                    Text("Tu destino", style = MaterialTheme.typography.labelLarge, color = MapitaTheme.colors.brandMint)
+                    Text(stringResource(R.string.loc_your_destination), style = MaterialTheme.typography.labelLarge, color = MapitaTheme.colors.brandMint)
                     Text(destino.nombre, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
                     Text("${edificio.nombre} · ${Formatos.piso(destino.piso)}", style = MaterialTheme.typography.bodyMedium)
                 }
@@ -126,32 +128,32 @@ private fun LocationContent(edificio: Edificio, salones: List<Salon>, destino: S
             MapitaCard {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                     Text(edificio.nombre, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
-                    MapitaStatusBadge(if (abierto) "Abierto" else "Cerrado", if (abierto) BadgeTone.Success else BadgeTone.Danger)
+                    MapitaStatusBadge(stringResource(if (abierto) R.string.mapadm_open else R.string.mapadm_closed), if (abierto) BadgeTone.Success else BadgeTone.Danger)
                 }
-                MapitaStatusBadge(edificio.categoria.etiqueta, BadgeTone.Brand)
+                MapitaStatusBadge(stringResource(edificio.categoria.etiqueta), BadgeTone.Brand)
                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm), verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Outlined.Schedule, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
                     Text(
                         if (edificio.horaApertura != null && edificio.horaCierre != null)
-                            "Horario: ${Formatos.rangoHoras(edificio.horaApertura, edificio.horaCierre)} h"
-                        else "Acceso libre",
+                            stringResource(R.string.loc_hours, Formatos.rangoHoras(edificio.horaApertura, edificio.horaCierre))
+                        else stringResource(R.string.loc_free_access),
                         style = MaterialTheme.typography.bodyMedium,
                     )
                 }
             }
 
-            MapitaSectionHeader("Selecciona un Piso")
+            MapitaSectionHeader(stringResource(R.string.loc_pick_floor))
             MapitaFilterChipRow(
                 options = pisos,
                 selected = piso,
                 onSelect = { piso = it },
-                label = Formatos::piso,
+                label = { Formatos.piso(it) },
                 contentPadding = PaddingValues(0.dp),
             )
             val delPiso = salones.filter { it.piso == piso }
             MapitaCard {
                 if (delPiso.isEmpty()) {
-                    Text("Aún no hay salones registrados en este piso.", style = MaterialTheme.typography.bodyMedium, color = MapitaTheme.colors.textSecondary)
+                    Text(stringResource(R.string.loc_no_rooms), style = MaterialTheme.typography.bodyMedium, color = MapitaTheme.colors.textSecondary)
                 } else {
                     delPiso.forEachIndexed { i, s ->
                         if (i > 0) HorizontalDivider()
@@ -167,21 +169,21 @@ private fun LocationContent(edificio: Edificio, salones: List<Salon>, destino: S
                                 tint = if (esDestino) MapitaTheme.colors.gold else MaterialTheme.colorScheme.secondary,
                             )
                             Text(s.nombre, style = if (esDestino) MaterialTheme.typography.titleSmall else MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                            if (esDestino) MapitaStatusBadge("Destino", BadgeTone.Gold)
+                            if (esDestino) MapitaStatusBadge(stringResource(R.string.loc_destination), BadgeTone.Gold)
                         }
                     }
                 }
             }
 
             MapitaButton(
-                text = "Cómo Llegar",
+                text = stringResource(R.string.action_how_to_get),
                 onClick = {},
                 enabled = false,
                 style = MapitaButtonStyle.Secondary,
                 leadingIcon = Icons.Outlined.Directions,
             )
             Text(
-                "La ruta paso a paso se activará en cuanto integremos el mapa del campus (GeoJSON).",
+                stringResource(R.string.loc_route_pending),
                 style = MaterialTheme.typography.bodySmall,
                 color = MapitaTheme.colors.textSecondary,
             )

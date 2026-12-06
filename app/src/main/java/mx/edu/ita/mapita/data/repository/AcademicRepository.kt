@@ -1,5 +1,9 @@
 package mx.edu.ita.mapita.data.repository
 
+import kotlinx.coroutines.flow.first
+import mx.edu.ita.mapita.data.local.entity.AsistenciaEntity
+import mx.edu.ita.mapita.data.remote.firestore.AsistenciaDto
+import java.time.Instant
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
@@ -26,6 +30,8 @@ import java.util.UUID
 class AcademicRepository(
     private val dao: AcademicoDao,
     private val usuarioDao: UsuarioDao,
+    private val nube: NubeAcademica? = null,
+    private val hayConexion: () -> Boolean = { false },
 ) {
     fun clasesDeAlumno(alumnoId: String): Flow<List<Clase>> =
         dao.clasesDeAlumno(alumnoId).map { rows -> rows.map { it.toModel() } }
@@ -92,6 +98,42 @@ class AcademicRepository(
         }
 
     suspend fun marcarAvisoVisto(id: Long) = dao.marcarAvisoVisto(id)
+
+    /**
+     * Pase de lista con el código del maestro (escaneado del QR o escrito a mano).
+     *
+     * Con conexión se compara contra `sesiones_lista` en Firestore; sin conexión se guarda en el
+     * teléfono y se envía al reconectar (las reglas de Firestore vuelven a validar el código).
+     * Queda «Presente», o «Retardo» si pasaron más de [PaseDeListaQr.TOLERANCIA_MIN] minutos.
+     */
+    suspend fun registrarConCodigo(
+        alumnoId: String,
+        claseId: String,
+        codigo: String,
+        fecha: LocalDate = LocalDate.now(),
+        ahora: LocalDateTime = LocalDateTime.now(),
+    ): ResultadoRegistro {
+        val clase = dao.claseEntidad(claseId) ?: return ResultadoRegistro.OTRA_CLASE
+        if (claseId !in dao.idsClasesDeAlumno(alumnoId)) return ResultadoRegistro.OTRA_CLASE
+        if (fecha != ahora.toLocalDate() || clase.diaSemana != fecha.dayOfWeek.value) return ResultadoRegistro.CLASE_NO_ES_HOY
+        val limpio = PaseDeListaQr.normalizar(codigo)
+        if (limpio.length != PaseDeListaQr.LONGITUD) return ResultadoRegistro.CODIGO_INVALIDO
+        if (dao.asistenciaDelDia(claseId, fecha.toEpochDay()).first().any { it.alumnoId == alumnoId }) return ResultadoRegistro.YA_REGISTRADO
+        // Sin internet no se registra: el cupo y la vigencia del código solo se pueden comprobar en
+        // la nube, y así nadie guarda el código para registrarse después sin haber estado en clase.
+        if (nube == null || !hayConexion()) return ResultadoRegistro.SIN_CONEXION
+        val estado = PaseDeListaQr.estadoPorHora(clase.horaInicio, ahora.toLocalTime())
+        val resultado = nube.registrarConCodigo(
+            AsistenciaDto(
+                claseId, clase.docenteId, alumnoId, fecha.toString(), estado.name, via = "QR", codigo = limpio, registradoEn = ahora.toString(),
+                alumnoCorreo = dao.correoDe(alumnoId), alumnoControl = dao.controlDe(alumnoId),
+            ),
+        )
+        if (resultado == ResultadoRegistro.REGISTRADO) {
+            dao.registrarAsistencia(AsistenciaEntity(claseId = claseId, alumnoId = alumnoId, fecha = fecha, estado = estado))
+        }
+        return resultado
+    }
 
     private fun JustificanteEntity.toModel(nombre: String) =
         Justificante(id, alumnoId, nombre, claseId, fechaFalta, tipo, descripcion, fotos, estado, creadoEn)

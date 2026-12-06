@@ -6,6 +6,8 @@ import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Menu
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
@@ -36,6 +38,12 @@ import androidx.compose.ui.unit.sp
 import mx.edu.ita.mapita.R
 
 /**
+ * Acción que abre el panel de navegación (Navigation Drawer). La provee el contenedor
+ * principal; las barras de las secciones sin «Regresar» muestran el ícono ☰.
+ */
+val LocalAbrirMenu = staticCompositionLocalOf<(() -> Unit)?> { null }
+
+/**
  * Barra superior estándar. El botón «Regresar» siempre aparece en la misma
  * posición (izquierda) en todas las pantallas secundarias; el título es el
  * encabezado (heading) de la pantalla para lectores de pantalla.
@@ -61,9 +69,15 @@ fun MapitaTopBar(
             )
         },
         navigationIcon = {
+            val abrirMenu = LocalAbrirMenu.current
             if (onBack != null) {
                 IconButton(onClick = onBack) {
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
+                }
+            } else if (abrirMenu != null) {
+                // Secciones principales: el ícono ☰ abre el panel de navegación (drawer).
+                IconButton(onClick = abrirMenu) {
+                    Icon(Icons.Filled.Menu, contentDescription = stringResource(R.string.drawer_open))
                 }
             }
         },
@@ -122,7 +136,7 @@ fun MapitaBottomBar(
                         badge = {
                             when {
                                 item.locked -> Badge(containerColor = scheme.surfaceVariant) {
-                                    Icon(Icons.Filled.Lock, contentDescription = "Requiere iniciar sesión")
+                                    Icon(Icons.Filled.Lock, contentDescription = stringResource(R.string.cd_requires_login))
                                 }
                                 item.badgeCount > 0 -> Badge {
                                     Text(if (item.badgeCount > 99) "99+" else "${item.badgeCount}")
@@ -167,7 +181,7 @@ fun MapitaNavRail(
                 label = { Text(item.label, style = MaterialTheme.typography.labelMedium, maxLines = 1) },
                 icon = {
                     BadgedBox(badge = {
-                        if (item.locked) Badge(containerColor = scheme.surfaceVariant) { Icon(Icons.Filled.Lock, contentDescription = "Requiere iniciar sesión") }
+                        if (item.locked) Badge(containerColor = scheme.surfaceVariant) { Icon(Icons.Filled.Lock, contentDescription = stringResource(R.string.cd_requires_login)) }
                     }) { Icon(if (selected) item.selectedIcon else item.icon, contentDescription = null) }
                 },
                 colors = NavigationRailItemDefaults.colors(

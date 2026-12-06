@@ -1,5 +1,8 @@
 package mx.edu.ita.mapita.feature.reports
 
+import androidx.annotation.StringRes
+import androidx.compose.ui.res.stringResource
+import mx.edu.ita.mapita.R
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -67,12 +70,12 @@ import mx.edu.ita.mapita.data.repository.ReportRepository
 import java.io.File
 
 /** Filtros de la bandeja (Figura A.12). «En revisión» agrupa revisión y reparación. */
-enum class FiltroReporte(val etiqueta: String, val estados: Set<EstadoReporte>?) {
-    TODOS("Todos", null),
-    PENDIENTES("Pendientes", setOf(EstadoReporte.PENDIENTE)),
-    EN_REVISION("En revisión", setOf(EstadoReporte.EN_REVISION, EstadoReporte.EN_REPARACION)),
-    RESUELTOS("Resueltos", setOf(EstadoReporte.RESUELTO)),
-    RECHAZADOS("Rechazados", setOf(EstadoReporte.RECHAZADO));
+enum class FiltroReporte(@param:StringRes val etiqueta: Int, val estados: Set<EstadoReporte>?) {
+    TODOS(R.string.users_filter_all, null),
+    PENDIENTES(R.string.admin_pending, setOf(EstadoReporte.PENDIENTE)),
+    EN_REVISION(R.string.rep_filter_in_review, setOf(EstadoReporte.EN_REVISION, EstadoReporte.EN_REPARACION)),
+    RESUELTOS(R.string.admin_resolved, setOf(EstadoReporte.RESUELTO)),
+    RECHAZADOS(R.string.rep_filter_rejected, setOf(EstadoReporte.RECHAZADO));
 
     fun incluye(r: Reporte) = estados == null || r.estado in estados
 }
@@ -110,13 +113,13 @@ fun ReportsScreen(
     val state by vm.state.collectAsStateWithLifecycle()
 
     MapitaScreen(
-        title = if (esAdministrador) "Reportes e incidencias" else "Reportes",
+        title = stringResource(if (esAdministrador) R.string.rep_title_admin else R.string.nav_reportes),
         contentWindowInsets = WindowInsets.statusBars,
         floatingActionButton = {
             ExtendedFloatingActionButton(
                 onClick = onNuevo,
                 icon = { Icon(Icons.Outlined.Add, contentDescription = null) },
-                text = { Text("Reportar falla") },
+                text = { Text(stringResource(R.string.rep_new)) },
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary,
             )
@@ -130,24 +133,23 @@ fun ReportsScreen(
             options = FiltroReporte.entries,
             selected = state.filtro,
             onSelect = vm::filtrar,
-            label = { it.etiqueta },
+            label = { stringResource(it.etiqueta) },
             count = { state.conteo(it) },
             contentPadding = PaddingValues(horizontal = Spacing.lg, vertical = Spacing.sm),
         )
         when {
             state.todos.isEmpty() -> MapitaEmptyState(
                 icon = Icons.AutoMirrored.Outlined.FactCheck,
-                title = if (esAdministrador) "No hay reportes" else "Aún no has reportado fallas",
-                message = if (esAdministrador) "Cuando la comunidad reporte una falla aparecerá aquí."
-                else "¿Viste un aire acondicionado descompuesto o una lámpara rota? Repórtalo y sigue su atención.",
-                actionLabel = "Reportar falla",
+                title = stringResource(if (esAdministrador) R.string.rep_empty_admin else R.string.rep_empty_user),
+                message = stringResource(if (esAdministrador) R.string.rep_empty_admin_body else R.string.rep_empty_user_body),
+                actionLabel = stringResource(R.string.rep_new),
                 onAction = onNuevo,
             )
             state.visibles.isEmpty() -> MapitaEmptyState(
                 icon = Icons.AutoMirrored.Outlined.FactCheck,
-                title = "Sin reportes «${state.filtro.etiqueta.lowercase()}»",
-                message = "Prueba con otro filtro.",
-                actionLabel = "Ver todos",
+                title = stringResource(R.string.rep_empty_filter, stringResource(state.filtro.etiqueta).lowercase()),
+                message = stringResource(R.string.rep_empty_filter_body),
+                actionLabel = stringResource(R.string.rep_see_all),
                 onAction = { vm.filtrar(FiltroReporte.TODOS) },
             )
             else -> LazyColumn(
@@ -169,7 +171,7 @@ private fun ReportCard(r: Reporte, mostrarAutor: Boolean, onVer: () -> Unit) {
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
             ReportThumbnail(r)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.xxs)) {
-                Text(r.tipo.etiqueta, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(stringResource(r.tipo.etiqueta), style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text("${r.area} · ${r.edificioNombre}", style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text(
                     (if (mostrarAutor) "${r.autorNombre} · " else "") + Formatos.fechaHora(r.creadoEn),
@@ -179,13 +181,13 @@ private fun ReportCard(r: Reporte, mostrarAutor: Boolean, onVer: () -> Unit) {
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-            MapitaStatusBadge(r.estado.etiqueta, r.estado.tono)
+            MapitaStatusBadge(stringResource(r.estado.etiqueta), r.estado.tono)
             if (!r.sincronizado) {
                 Icon(Icons.Outlined.CloudUpload, contentDescription = null, tint = MapitaTheme.colors.textSecondary, modifier = Modifier.size(16.dp))
-                Text("Pendiente de envío", style = MaterialTheme.typography.labelSmall, color = MapitaTheme.colors.textSecondary)
+                Text(stringResource(R.string.rep_pending_send), style = MaterialTheme.typography.labelSmall, color = MapitaTheme.colors.textSecondary)
             }
             Box(Modifier.weight(1f))
-            MapitaButton("Ver", onClick = onVer, style = MapitaButtonStyle.Outlined, fillWidth = false)
+            MapitaButton(stringResource(R.string.action_view), onClick = onVer, style = MapitaButtonStyle.Outlined, fillWidth = false)
         }
     }
 }

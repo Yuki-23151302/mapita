@@ -27,7 +27,15 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material.icons.outlined.BarChart
+import androidx.compose.material.icons.outlined.ContactSupport
+import androidx.compose.material.icons.outlined.Gavel
+import androidx.compose.material.icons.outlined.StarRate
 import androidx.compose.runtime.Composable
+import mx.edu.ita.mapita.navigation.ContactoRoute
+import mx.edu.ita.mapita.navigation.EstadisticasRoute
+import mx.edu.ita.mapita.navigation.LegalRoute
+import mx.edu.ita.mapita.navigation.ValorarRoute
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -61,6 +69,7 @@ fun ProfileScreen(
     onIniciarSesion: () -> Unit,
     onAjustes: () -> Unit = {},
     onAyuda: () -> Unit = {},
+    onDestino: (Any) -> Unit = {},
 ) {
     var confirmarSalida by rememberSaveable { mutableStateOf(false) }
 
@@ -84,6 +93,15 @@ fun ProfileScreen(
                 OptionRow(Icons.Outlined.Settings, stringResource(R.string.profile_settings), stringResource(R.string.profile_settings_desc), enabled = true, onClick = onAjustes)
                 HorizontalDivider()
                 OptionRow(Icons.AutoMirrored.Outlined.HelpOutline, stringResource(R.string.profile_support), stringResource(R.string.profile_support_desc), enabled = true, onClick = onAyuda)
+            }
+            MapitaCard {
+                OptionRow(Icons.Outlined.BarChart, stringResource(R.string.drawer_stats), stringResource(R.string.profile_stats_desc), enabled = true, onClick = { onDestino(EstadisticasRoute) })
+                HorizontalDivider()
+                OptionRow(Icons.Outlined.ContactSupport, stringResource(R.string.drawer_contact), stringResource(R.string.profile_contact_desc), enabled = true, onClick = { onDestino(ContactoRoute) })
+                HorizontalDivider()
+                OptionRow(Icons.Outlined.StarRate, stringResource(R.string.drawer_rate), stringResource(R.string.profile_rate_desc), enabled = true, onClick = { onDestino(ValorarRoute) })
+                HorizontalDivider()
+                OptionRow(Icons.Outlined.Gavel, stringResource(R.string.drawer_legal), stringResource(R.string.profile_legal_desc), enabled = true, onClick = { onDestino(LegalRoute(0)) })
             }
 
             if (usuario != null) {
@@ -127,7 +145,7 @@ private fun UserCard(usuario: Usuario) {
             }
             Column(Modifier.weight(1f)) {
                 Text(usuario.nombre, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                MapitaStatusBadge(usuario.rol.etiqueta, BadgeTone.Gold, modifier = Modifier.padding(top = Spacing.xs))
+                MapitaStatusBadge(stringResource(usuario.rol.etiqueta), BadgeTone.Gold, modifier = Modifier.padding(top = Spacing.xs))
             }
         }
         InfoLine(stringResource(R.string.profile_control), usuario.numControl)
@@ -165,7 +183,7 @@ private fun OptionRow(icon: ImageVector, title: String, subtitle: String, enable
             Column(Modifier.weight(1f)) {
                 Text(title, style = MaterialTheme.typography.titleSmall)
                 Text(
-                    if (enabled) subtitle else "$subtitle · Próximamente",
+                    if (enabled) subtitle else stringResource(R.string.profile_soon, subtitle),
                     style = MaterialTheme.typography.bodySmall,
                     color = MapitaTheme.colors.textSecondary,
                 )

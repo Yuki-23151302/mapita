@@ -1,5 +1,6 @@
 package mx.edu.ita.mapita.feature.search
 
+import mx.edu.ita.mapita.core.ui.Formatos
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -139,32 +140,32 @@ fun SearchScreen(
             options = listOf<CategoriaUbicacion?>(null) + CategoriaUbicacion.entries,
             selected = state.categoria,
             onSelect = vm::onCategoria,
-            label = { it?.etiqueta ?: "Todo" },
+            label = { if (it == null) stringResource(R.string.search_all) else stringResource(it.etiqueta) },
             contentPadding = PaddingValues(horizontal = Spacing.lg),
         )
         val sinConsulta = state.texto.isBlank() && state.categoria == null
         when {
             sinConsulta && state.recientes.isEmpty() -> MapitaEmptyState(
                 icon = Icons.Outlined.TravelExplore,
-                title = "¿A dónde vas?",
-                message = "Escribe el nombre de tu clase, un salón o un edificio (por ejemplo «L-2» o «Centro de cómputo»), o elige una categoría.",
+                title = stringResource(R.string.search_where),
+                message = stringResource(R.string.search_where_body),
             )
             sinConsulta -> LazyColumn(contentPadding = PaddingValues(Spacing.lg)) {
                 item {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        MapitaSectionHeader("Búsquedas recientes", modifier = Modifier.weight(1f))
-                        MapitaTextButton("Borrar", onClick = vm::borrarRecientes)
+                        MapitaSectionHeader(stringResource(R.string.search_recent), modifier = Modifier.weight(1f))
+                        MapitaTextButton(stringResource(R.string.action_clear), onClick = vm::borrarRecientes)
                     }
                 }
                 items(state.recientes, key = { "r-" + it.id }) { ResultRow(it, reciente = true, onClick = { elegir(it) }) }
             }
             state.resultados.isEmpty() -> MapitaEmptyState(
                 icon = Icons.Outlined.SearchOff,
-                title = stringResource(R.string.search_no_results, state.texto.ifBlank { state.categoria?.etiqueta.orEmpty() }),
+                title = stringResource(R.string.search_no_results, state.texto.ifBlank { state.categoria?.let { stringResource(it.etiqueta) }.orEmpty() }),
                 message = stringResource(R.string.search_no_results_hint),
             )
             else -> LazyColumn(contentPadding = PaddingValues(Spacing.lg)) {
-                item { MapitaSectionHeader("Sugerencias (${state.resultados.size})") }
+                item { MapitaSectionHeader(stringResource(R.string.search_suggestions, state.resultados.size)) }
                 items(state.resultados, key = { it.tipo.name + it.id }) { ResultRow(it, reciente = false, onClick = { elegir(it) }) }
             }
         }
@@ -193,7 +194,11 @@ private fun ResultRow(r: ResultadoBusqueda, reciente: Boolean, onClick: () -> Un
                 Column(Modifier.weight(1f)) {
                     Text(r.titulo, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(
-                        when (r.tipo) { TipoResultado.CLASE -> "Tu clase · "; TipoResultado.SALON -> "Salón · "; TipoResultado.EDIFICIO -> "" } + r.subtitulo,
+                        when (r.tipo) {
+                            TipoResultado.CLASE -> stringResource(R.string.search_your_class, r.subtitulo)
+                            TipoResultado.SALON -> stringResource(R.string.search_room, r.subtitulo, Formatos.piso(r.numero ?: 0))
+                            TipoResultado.EDIFICIO -> stringResource(R.string.search_building, r.categoria?.let { stringResource(it.etiqueta) }.orEmpty(), r.numero ?: 1)
+                        },
                         style = MaterialTheme.typography.bodySmall,
                         color = MapitaTheme.colors.textSecondary,
                         maxLines = 1,

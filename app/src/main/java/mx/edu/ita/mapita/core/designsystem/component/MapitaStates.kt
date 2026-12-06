@@ -148,8 +148,8 @@ fun MapitaOfflineBanner(visible: Boolean, modifier: Modifier = Modifier) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
         ) {
-            Icon(Icons.Outlined.CloudOff, contentDescription = null, tint = Color(0xFF7A5A00), modifier = Modifier.size(Sizing.IconSm))
-            Text(stringResource(R.string.state_offline), style = MaterialTheme.typography.bodySmall, color = Color(0xFF7A5A00))
+            Icon(Icons.Outlined.CloudOff, contentDescription = null, tint = MapitaTheme.colors.onWarningContainer, modifier = Modifier.size(Sizing.IconSm))
+            Text(stringResource(R.string.state_offline), style = MaterialTheme.typography.bodySmall, color = MapitaTheme.colors.onWarningContainer)
         }
     }
 }

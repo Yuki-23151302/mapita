@@ -1,5 +1,10 @@
 package mx.edu.ita.mapita.feature.admin
 
+import androidx.annotation.StringRes
+import androidx.compose.ui.res.stringResource
+import mx.edu.ita.mapita.R
+import mx.edu.ita.mapita.core.ui.Texto
+import mx.edu.ita.mapita.core.ui.texto
 import mx.edu.ita.mapita.core.ui.Nombres
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -79,11 +84,11 @@ import mx.edu.ita.mapita.feature.auth.recover.validarCorreoInstitucional
 
 // ─────────────────────────────── Lista ───────────────────────────────
 
-enum class FiltroUsuario(val etiqueta: String, val incluye: (Usuario) -> Boolean) {
-    TODOS("Todos", { true }),
-    ALUMNOS("Alumnos", { it.rol == Rol.ALUMNO }),
-    DOCENTES("Docentes", { it.rol == Rol.MAESTRO }),
-    INACTIVOS("Inactivos", { !it.activo }),
+enum class FiltroUsuario(@param:StringRes val etiqueta: Int, val incluye: (Usuario) -> Boolean) {
+    TODOS(R.string.users_filter_all, { true }),
+    ALUMNOS(R.string.stats_students, { it.rol == Rol.ALUMNO }),
+    DOCENTES(R.string.stats_teachers, { it.rol == Rol.MAESTRO }),
+    INACTIVOS(R.string.users_filter_inactive, { !it.activo }),
 }
 
 data class UsersUiState(
@@ -97,8 +102,8 @@ data class UsersUiState(
 class UsersViewModel(private val repository: AdminRepository) : ViewModel() {
     private val texto = MutableStateFlow("")
     private val filtro = MutableStateFlow(FiltroUsuario.TODOS)
-    private val _aviso = MutableStateFlow<String?>(null)
-    val aviso: StateFlow<String?> = _aviso.asStateFlow()
+    private val _aviso = MutableStateFlow<Texto?>(null)
+    val aviso: StateFlow<Texto?> = _aviso.asStateFlow()
 
     private val resultados = texto.debounce(250).flatMapLatest { repository.buscarUsuarios(it) }
 
@@ -111,7 +116,7 @@ class UsersViewModel(private val repository: AdminRepository) : ViewModel() {
 
     fun cambiarActivo(u: Usuario) = viewModelScope.launch {
         repository.cambiarActivo(u.id, !u.activo)
-        _aviso.value = if (u.activo) "${u.nombre} ya no podrá iniciar sesión" else "${u.nombre} puede volver a iniciar sesión"
+        _aviso.value = texto(if (u.activo) R.string.users_disabled_msg else R.string.users_enabled_msg, u.nombre)
     }
 
     fun avisoMostrado() { _aviso.value = null }
@@ -127,28 +132,29 @@ fun UsersScreen(onBack: () -> Unit, onEditar: (String) -> Unit) {
     var desactivar by remember { mutableStateOf<Usuario?>(null) }
     var query by rememberSaveable { mutableStateOf("") }
 
-    LaunchedEffect(aviso) { aviso?.let { snackbar.showSnackbar(it); vm.avisoMostrado() } }
+    val avisoTexto = aviso?.resolver()
+    LaunchedEffect(avisoTexto) { avisoTexto?.let { snackbar.showSnackbar(it); vm.avisoMostrado() } }
 
-    MapitaScreen(title = "Gestión de Usuarios", onBack = onBack, snackbarHostState = snackbar, contentWindowInsets = WindowInsets.statusBars) {
+    MapitaScreen(title = stringResource(R.string.users_title), onBack = onBack, snackbarHostState = snackbar, contentWindowInsets = WindowInsets.statusBars) {
         MapitaSearchBar(
             query = query,
             onQueryChange = { query = it; vm.buscar(it) },
-            placeholder = "Buscar por nombre o número de control",
+            placeholder = stringResource(R.string.users_search),
             modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.sm),
         )
         MapitaFilterChipRow(
             options = FiltroUsuario.entries,
             selected = state.filtro,
             onSelect = vm::filtrar,
-            label = { it.etiqueta },
+            label = { stringResource(it.etiqueta) },
             contentPadding = PaddingValues(horizontal = Spacing.lg),
         )
         when {
             state.cargando -> MapitaLoadingState()
             state.usuarios.isEmpty() -> MapitaEmptyState(
                 icon = Icons.Outlined.PersonSearch,
-                title = "Sin coincidencias",
-                message = if (state.texto.isBlank()) "No hay usuarios en este filtro." else "No encontramos «${state.texto}». Revisa el nombre o el número de control.",
+                title = stringResource(R.string.users_no_match),
+                message = if (state.texto.isBlank()) stringResource(R.string.users_no_match_filter) else stringResource(R.string.users_no_match_text, state.texto),
             )
             else -> LazyColumn(
                 contentPadding = PaddingValues(Spacing.lg),
@@ -166,12 +172,12 @@ fun UsersScreen(onBack: () -> Unit, onEditar: (String) -> Unit) {
         MapitaDialog(
             icon = Icons.Outlined.Block,
             iconTint = MapitaTheme.colors.danger,
-            title = "¿Desactivar a ${Nombres.corto(u.nombre)}?",
-            message = "No podrá iniciar sesión y, si tiene una sesión abierta, se cerrará. Puedes volver a activarlo cuando quieras.",
-            confirmLabel = "Desactivar",
+            title = stringResource(R.string.users_disable_title, Nombres.corto(u.nombre)),
+            message = stringResource(R.string.users_disable_body),
+            confirmLabel = stringResource(R.string.users_disable),
             confirmStyle = MapitaButtonStyle.Danger,
             onConfirm = { vm.cambiarActivo(u); desactivar = null },
-            dismissLabel = "Cancelar",
+            dismissLabel = stringResource(R.string.action_cancel),
             onDismiss = { desactivar = null },
         )
     }
@@ -186,14 +192,14 @@ private fun UserCard(u: Usuario, onEditar: () -> Unit, onActivo: () -> Unit) {
                 Text(u.numControl, style = MaterialTheme.typography.bodySmall, color = MapitaTheme.colors.textSecondary)
             }
             Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-                MapitaStatusBadge(u.rol.etiqueta, if (u.rol == Rol.MAESTRO) BadgeTone.Gold else BadgeTone.Brand)
-                MapitaStatusBadge(if (u.activo) "Activo" else "Inactivo", if (u.activo) BadgeTone.Success else BadgeTone.Danger)
+                MapitaStatusBadge(stringResource(u.rol.etiqueta), if (u.rol == Rol.MAESTRO) BadgeTone.Gold else BadgeTone.Brand)
+                MapitaStatusBadge(stringResource(if (u.activo) R.string.users_active else R.string.users_inactive), if (u.activo) BadgeTone.Success else BadgeTone.Danger)
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-            MapitaButton("Editar", onClick = onEditar, style = MapitaButtonStyle.Outlined, leadingIcon = Icons.Outlined.Edit, modifier = Modifier.weight(1f))
+            MapitaButton(stringResource(R.string.action_edit), onClick = onEditar, style = MapitaButtonStyle.Outlined, leadingIcon = Icons.Outlined.Edit, modifier = Modifier.weight(1f))
             MapitaButton(
-                if (u.activo) "Desactivar" else "Activar",
+                stringResource(if (u.activo) R.string.users_disable else R.string.users_enable),
                 onClick = onActivo,
                 style = if (u.activo) MapitaButtonStyle.Outlined else MapitaButtonStyle.Secondary,
                 leadingIcon = if (u.activo) Icons.Outlined.Block else Icons.Outlined.ToggleOn,
@@ -211,8 +217,8 @@ data class UserEditState(
     val nombre: String = "",
     val correo: String = "",
     val carrera: String = "",
-    val errorNombre: String? = null,
-    val errorCorreo: String? = null,
+    @param:StringRes val errorNombre: Int? = null,
+    @param:StringRes val errorCorreo: Int? = null,
     val guardando: Boolean = false,
     val guardado: Boolean = false,
 )
@@ -234,8 +240,8 @@ class UserEditViewModel(private val repository: AdminRepository, private val id:
 
     fun guardar() {
         val s = _state.value
-        val errNombre = if (s.nombre.trim().length < 3) "Escribe el nombre completo" else null
-        val errCorreo = validarCorreoInstitucional(s.correo)?.let { "Usa un correo @aguascalientes.tecnm.mx" }
+        val errNombre = if (s.nombre.trim().length < 3) R.string.users_err_name else null
+        val errCorreo = validarCorreoInstitucional(s.correo)?.let { R.string.rec_err_domain }
         if (errNombre != null || errCorreo != null) {
             _state.update { it.copy(errorNombre = errNombre, errorCorreo = errCorreo) }
             return
@@ -255,27 +261,27 @@ fun UserEditScreen(usuarioId: String, onBack: () -> Unit) {
 
     LaunchedEffect(state.guardado) { if (state.guardado) onBack() }
 
-    MapitaScreen(title = "Editar usuario", onBack = onBack, contentWindowInsets = WindowInsets.statusBars) {
+    MapitaScreen(title = stringResource(R.string.users_edit_title), onBack = onBack, contentWindowInsets = WindowInsets.statusBars) {
         val u = state.usuario
         when {
             state.cargando -> MapitaLoadingState()
-            u == null -> MapitaEmptyState(Icons.Outlined.PersonSearch, "Usuario no encontrado", "Es posible que la cuenta se haya eliminado.", actionLabel = "Regresar", onAction = onBack)
+            u == null -> MapitaEmptyState(Icons.Outlined.PersonSearch, stringResource(R.string.users_not_found), stringResource(R.string.users_not_found_body), actionLabel = stringResource(R.string.action_back), onAction = onBack)
             else -> Box(Modifier.fillMaxWidth().imePadding().verticalScroll(rememberScrollState()), contentAlignment = Alignment.TopCenter) {
                 Column(
                     Modifier.widthIn(max = Sizing.ContentMaxWidth).fillMaxWidth().padding(Spacing.lg),
                     verticalArrangement = Arrangement.spacedBy(Spacing.md),
                 ) {
                     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                        MapitaStatusBadge(u.rol.etiqueta, BadgeTone.Brand)
-                        MapitaStatusBadge("No. de control ${u.numControl}", BadgeTone.Neutral)
+                        MapitaStatusBadge(stringResource(u.rol.etiqueta), BadgeTone.Brand)
+                        MapitaStatusBadge(stringResource(R.string.users_control_badge, u.numControl), BadgeTone.Neutral)
                     }
-                    Text("El número de control y el rol los asigna Servicios Escolares y no se editan aquí.", style = MaterialTheme.typography.bodySmall, color = MapitaTheme.colors.textSecondary)
-                    MapitaTextField(state.nombre, vm::onNombre, "Nombre completo *", leadingIcon = Icons.Outlined.Badge, errorMessage = state.errorNombre, maxLength = 80)
-                    MapitaTextField(state.correo, vm::onCorreo, "Correo institucional *", leadingIcon = Icons.Outlined.AlternateEmail, errorMessage = state.errorCorreo, keyboardType = KeyboardType.Email)
+                    Text(stringResource(R.string.users_fixed_fields), style = MaterialTheme.typography.bodySmall, color = MapitaTheme.colors.textSecondary)
+                    MapitaTextField(state.nombre, vm::onNombre, stringResource(R.string.users_name_req), leadingIcon = Icons.Outlined.Badge, errorMessage = state.errorNombre?.let { stringResource(it) }, maxLength = 80)
+                    MapitaTextField(state.correo, vm::onCorreo, stringResource(R.string.users_email_req), leadingIcon = Icons.Outlined.AlternateEmail, errorMessage = state.errorCorreo?.let { stringResource(it) }, keyboardType = KeyboardType.Email)
                     if (u.rol == Rol.ALUMNO) {
-                        MapitaTextField(state.carrera, vm::onCarrera, "Carrera", leadingIcon = Icons.Outlined.School, maxLength = 80)
+                        MapitaTextField(state.carrera, vm::onCarrera, stringResource(R.string.users_career), leadingIcon = Icons.Outlined.School, maxLength = 80)
                     }
-                    MapitaButton("Guardar cambios", onClick = vm::guardar, loading = state.guardando, modifier = Modifier.padding(top = 8.dp))
+                    MapitaButton(stringResource(R.string.action_save_changes), onClick = vm::guardar, loading = state.guardando, modifier = Modifier.padding(top = 8.dp))
                 }
             }
         }

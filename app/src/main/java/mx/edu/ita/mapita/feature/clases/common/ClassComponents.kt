@@ -1,5 +1,7 @@
 package mx.edu.ita.mapita.feature.clases.common
 
+import androidx.compose.ui.res.stringResource
+import mx.edu.ita.mapita.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -45,6 +47,7 @@ fun diaInicial(hoy: LocalDate = LocalDate.now()): LocalDate =
 @Composable
 fun DaySelector(semana: List<LocalDate>, seleccionado: LocalDate, onSelect: (LocalDate) -> Unit) {
     val hoy = LocalDate.now()
+    val hoyCd = stringResource(R.string.day_today_cd)
     Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.sm, vertical = Spacing.sm).selectableGroup(),
         horizontalArrangement = Arrangement.SpaceEvenly,
@@ -58,12 +61,12 @@ fun DaySelector(semana: List<LocalDate>, seleccionado: LocalDate, onSelect: (Loc
                 modifier = Modifier
                     .widthIn(min = Sizing.MinTouchTarget)
                     .selectable(selected = sel, role = Role.Tab, onClick = { onSelect(fecha) })
-                    .semantics { contentDescription = Formatos.fechaLarga(fecha) + if (fecha == hoy) ", hoy" else "" },
+                    .semantics { contentDescription = Formatos.fechaLarga(fecha) + if (fecha == hoy) hoyCd else "" },
             ) {
                 Column(Modifier.padding(vertical = Spacing.sm, horizontal = Spacing.xs), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(Formatos.diaCorto(fecha.dayOfWeek), style = MaterialTheme.typography.labelMedium)
                     Text("%02d".format(fecha.dayOfMonth), style = MaterialTheme.typography.titleLarge)
-                    if (fecha == hoy) Text("Hoy", style = MaterialTheme.typography.labelSmall, color = if (sel) MapitaTheme.colors.brandMint else MaterialTheme.colorScheme.secondary)
+                    if (fecha == hoy) Text(stringResource(R.string.day_today), style = MaterialTheme.typography.labelSmall, color = if (sel) MapitaTheme.colors.brandMint else MaterialTheme.colorScheme.secondary)
                 }
             }
         }

@@ -20,7 +20,11 @@ data class SesionGuardada(
 )
 
 /** Guarda quién inició sesión y si ya vio la presentación inicial. */
-class SessionRepository(private val context: Context) {
+class SessionRepository(
+    private val context: Context,
+    /** Cierra también la sesión de Firebase Auth. */
+    private val alSalir: () -> Unit = {},
+) {
 
     val sesion: Flow<SesionGuardada> = context.sessionStore.data.map { p ->
         SesionGuardada(
@@ -38,11 +42,13 @@ class SessionRepository(private val context: Context) {
     }
 
     suspend fun entrarComoInvitado() = context.sessionStore.edit {
+        alSalir()
         it.remove(USUARIO_ID)
         it[INVITADO] = true
     }
 
     suspend fun cerrarSesion() = context.sessionStore.edit {
+        alSalir()
         it.remove(USUARIO_ID)
         it[INVITADO] = false
     }

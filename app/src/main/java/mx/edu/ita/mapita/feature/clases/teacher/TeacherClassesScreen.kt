@@ -1,5 +1,8 @@
 package mx.edu.ita.mapita.feature.clases.teacher
 
+import androidx.annotation.StringRes
+import androidx.compose.ui.res.stringResource
+import mx.edu.ita.mapita.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.height
@@ -70,7 +73,7 @@ import mx.edu.ita.mapita.feature.clases.common.DaySelector
 import mx.edu.ita.mapita.feature.clases.common.InfoRow
 import java.time.LocalDate
 
-private enum class TeacherTab(val titulo: String) { CLASES("Mis clases"), JUSTIFICANTES("Justificantes") }
+private enum class TeacherTab(@param:StringRes val titulo: Int) { CLASES(R.string.teach_tab_classes), JUSTIFICANTES(R.string.classes_tab_excuses) }
 
 /**
  * Sección «Clases» del maestro (RF-09, Figura A.11): clases del día con su
@@ -94,11 +97,12 @@ fun TeacherClassesScreen(
     var cambiarSalonDe by remember { mutableStateOf<Clase?>(null) }
     var rechazar by remember { mutableStateOf<Justificante?>(null) }
 
+    val avisoTexto = aviso?.texto?.resolver()
     LaunchedEffect(aviso) {
-        aviso?.let { snackbar.showSnackbar(it.texto); vm.avisoMostrado() }
+        if (aviso != null && avisoTexto != null) { snackbar.showSnackbar(avisoTexto); vm.avisoMostrado() }
     }
 
-    MapitaScreen(title = "Clases", snackbarHostState = snackbar, contentWindowInsets = WindowInsets.statusBars) {
+    MapitaScreen(title = stringResource(R.string.nav_clases), snackbarHostState = snackbar, contentWindowInsets = WindowInsets.statusBars) {
         PrimaryTabRow(selectedTabIndex = pager.currentPage, containerColor = MaterialTheme.colorScheme.background) {
             TeacherTab.entries.forEach { tab ->
                 Tab(
@@ -110,11 +114,11 @@ fun TeacherClassesScreen(
                     text = {
                         if (tab == TeacherTab.JUSTIFICANTES && state.justificantesPendientes > 0) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-                                MapitaTabLabel(tab.titulo)
+                                MapitaTabLabel(stringResource(tab.titulo))
                                 Badge { Text("${state.justificantesPendientes}") }
                             }
                         } else {
-                            MapitaTabLabel(tab.titulo)
+                            MapitaTabLabel(stringResource(tab.titulo))
                         }
                     },
                 )
@@ -158,12 +162,12 @@ fun TeacherClassesScreen(
         MapitaDialog(
             icon = Icons.Outlined.Close,
             iconTint = MapitaTheme.colors.danger,
-            title = "¿Rechazar el justificante?",
-            message = "${j.alumnoNombre} verá su solicitud como «Rechazado» y la falta se mantiene.",
-            confirmLabel = "Rechazar",
+            title = stringResource(R.string.teach_reject_title),
+            message = stringResource(R.string.teach_reject_body, j.alumnoNombre),
+            confirmLabel = stringResource(R.string.action_reject),
             confirmStyle = MapitaButtonStyle.Danger,
             onConfirm = { vm.resolver(j, aprobar = false); rechazar = null },
-            dismissLabel = "Cancelar",
+            dismissLabel = stringResource(R.string.action_cancel),
             onDismiss = { rechazar = null },
         )
     }
@@ -192,8 +196,8 @@ private fun ClassesList(
                 Box(Modifier.fillMaxWidth().height(320.dp)) {
                     MapitaEmptyState(
                         icon = Icons.Outlined.EventBusy,
-                        title = "Sin clases este día",
-                        message = "No tienes grupos asignados el ${Formatos.diaLargo(dia.dayOfWeek).lowercase()}.",
+                        title = stringResource(R.string.classes_no_classes),
+                        message = stringResource(R.string.teach_no_groups, Formatos.diaLargo(dia.dayOfWeek).lowercase(Formatos.locale)),
                     )
                 }
             }
@@ -208,31 +212,31 @@ private fun ClassesList(
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f),
                     )
-                    MapitaStatusBadge(clase.estado.etiqueta, clase.estado.tono)
+                    MapitaStatusBadge(stringResource(clase.estado.etiqueta), clase.estado.tono)
                 }
                 InfoRow(Icons.Outlined.MeetingRoom, "${clase.edificioNombre} · ${clase.salon.nombre}")
                 InfoRow(Icons.Outlined.Schedule, Formatos.rangoHoras(clase.horaInicio, clase.horaFin))
 
-                Text("Estado de la clase", style = MaterialTheme.typography.labelMedium, color = MapitaTheme.colors.textSecondary)
+                Text(stringResource(R.string.teach_class_status), style = MaterialTheme.typography.labelMedium, color = MapitaTheme.colors.textSecondary)
                 MapitaFilterChipRow(
                     options = listOf(EstadoClase.PROGRAMADA, EstadoClase.EN_CURSO, EstadoClase.FINALIZADA),
                     selected = clase.estado,
                     onSelect = { onEstado(clase, it) },
-                    label = { it.etiqueta },
+                    label = { stringResource(it.etiqueta) },
                     contentPadding = PaddingValues(),
                 )
                 MapitaButton(
-                    text = "Pase de lista",
+                    text = stringResource(R.string.teach_roll_call),
                     onClick = { onPaseDeLista(clase) },
                     enabled = !esFuturo,
                     leadingIcon = Icons.AutoMirrored.Outlined.FactCheck,
                 )
                 if (esFuturo) {
-                    Text("Podrás pasar lista el día de la clase.", style = MaterialTheme.typography.bodySmall, color = MapitaTheme.colors.textSecondary)
+                    Text(stringResource(R.string.teach_roll_later), style = MaterialTheme.typography.bodySmall, color = MapitaTheme.colors.textSecondary)
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                    MapitaButton("Ver salón", onClick = { onVerSalon(clase) }, style = MapitaButtonStyle.Outlined, leadingIcon = Icons.Outlined.MeetingRoom, modifier = Modifier.weight(1f))
-                    MapitaButton("Cambiar salón", onClick = { onCambiarSalon(clase) }, style = MapitaButtonStyle.Outlined, leadingIcon = Icons.Outlined.SwapHoriz, modifier = Modifier.weight(1f))
+                    MapitaButton(stringResource(R.string.action_view_room), onClick = { onVerSalon(clase) }, style = MapitaButtonStyle.Outlined, leadingIcon = Icons.Outlined.MeetingRoom, modifier = Modifier.weight(1f))
+                    MapitaButton(stringResource(R.string.teach_change_room), onClick = { onCambiarSalon(clase) }, style = MapitaButtonStyle.Outlined, leadingIcon = Icons.Outlined.SwapHoriz, modifier = Modifier.weight(1f))
                 }
             }
         }
@@ -247,15 +251,16 @@ private fun ChangeRoomDialog(
     onDismiss: () -> Unit,
 ) {
     var elegido by remember { mutableStateOf<OpcionSalon?>(null) }
+    val errSalon = stringResource(R.string.teach_err_room)
     var error by remember { mutableStateOf<String?>(null) }
     MapitaDialog(
         icon = Icons.Outlined.SwapHoriz,
         iconTint = MapitaTheme.colors.gold,
-        title = "Cambiar salón",
-        message = "${clase.materia} (${clase.grupo}) está en ${clase.edificioNombre} · ${clase.salon.nombre}. Tus alumnos recibirán un aviso con la ruta al nuevo salón.",
+        title = stringResource(R.string.teach_change_room),
+        message = stringResource(R.string.teach_change_room_body, clase.materia, clase.grupo, clase.edificioNombre, clase.salon.nombre),
         body = {
             MapitaDropdownField(
-                label = "Nuevo salón",
+                label = stringResource(R.string.teach_new_room),
                 options = opciones,
                 selected = elegido,
                 onSelect = { elegido = it; error = null },
@@ -263,9 +268,9 @@ private fun ChangeRoomDialog(
                 errorMessage = error,
             )
         },
-        confirmLabel = "Cambiar y avisar",
-        onConfirm = { elegido?.let(onConfirm) ?: run { error = "Elige el nuevo salón" } },
-        dismissLabel = "Cancelar",
+        confirmLabel = stringResource(R.string.teach_change_notify),
+        onConfirm = { elegido?.let(onConfirm) ?: run { error = errSalon } },
+        dismissLabel = stringResource(R.string.action_cancel),
         onDismiss = onDismiss,
     )
 }
@@ -279,8 +284,8 @@ private fun ExcusesInbox(
     if (justificantes.isEmpty()) {
         MapitaEmptyState(
             icon = Icons.Outlined.TaskAlt,
-            title = "Sin justificantes",
-            message = "Cuando tus alumnos soliciten un justificante aparecerá aquí para que lo revises.",
+            title = stringResource(R.string.teach_no_excuses),
+            message = stringResource(R.string.teach_no_excuses_body),
         )
         return
     }
@@ -289,29 +294,29 @@ private fun ExcusesInbox(
         verticalArrangement = Arrangement.spacedBy(Spacing.md),
         modifier = Modifier.fillMaxSize(),
     ) {
-        item { MapitaSectionHeader("Solicitudes de tus grupos") }
+        item { MapitaSectionHeader(stringResource(R.string.teach_group_requests)) }
         items(justificantes, key = { it.first.id }) { (j, materia) ->
             MapitaCard {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(j.alumnoNombre, style = MaterialTheme.typography.titleMedium)
                         Text(
-                            "${materia ?: "Todas las clases del día"} · falta del ${Formatos.fechaCorta(j.fechaFalta)}",
+                            stringResource(R.string.teach_excuse_line, materia ?: stringResource(R.string.exc_all_classes), Formatos.fechaCorta(j.fechaFalta)),
                             style = MaterialTheme.typography.bodySmall,
                             color = MapitaTheme.colors.textSecondary,
                         )
                     }
-                    MapitaStatusBadge(j.estado.etiqueta, j.estado.tono)
+                    MapitaStatusBadge(stringResource(j.estado.etiqueta), j.estado.tono)
                 }
-                MapitaStatusBadge(j.tipo.etiqueta, BadgeTone.Neutral)
+                MapitaStatusBadge(stringResource(j.tipo.etiqueta), BadgeTone.Neutral)
                 Text(j.descripcion, style = MaterialTheme.typography.bodyMedium)
                 if (j.fotos.isNotEmpty()) {
                     Text("${j.fotos.size} fotografía(s) de evidencia", style = MaterialTheme.typography.bodySmall, color = MapitaTheme.colors.textSecondary)
                 }
                 if (j.estado == EstadoSolicitud.PENDIENTE) {
                     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                        MapitaButton("Rechazar", onClick = { onRechazar(j) }, style = MapitaButtonStyle.Outlined, leadingIcon = Icons.Outlined.Close, modifier = Modifier.weight(1f))
-                        MapitaButton("Aprobar", onClick = { onAprobar(j) }, leadingIcon = Icons.Outlined.Check, modifier = Modifier.weight(1f))
+                        MapitaButton(stringResource(R.string.action_reject), onClick = { onRechazar(j) }, style = MapitaButtonStyle.Outlined, leadingIcon = Icons.Outlined.Close, modifier = Modifier.weight(1f))
+                        MapitaButton(stringResource(R.string.action_approve), onClick = { onAprobar(j) }, leadingIcon = Icons.Outlined.Check, modifier = Modifier.weight(1f))
                     }
                 }
             }

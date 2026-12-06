@@ -1,5 +1,7 @@
 package mx.edu.ita.mapita.feature.admin
 
+import androidx.compose.ui.res.stringResource
+import mx.edu.ita.mapita.R
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -86,44 +88,44 @@ fun AdminDashboardScreen(
     val vm = mapitaViewModel { c, _ -> AdminDashboardViewModel(c.adminRepository) }
     val ind by vm.indicadores.collectAsStateWithLifecycle()
 
-    MapitaScreen(title = "Panel, Administrador", contentWindowInsets = WindowInsets.statusBars) {
+    MapitaScreen(title = stringResource(R.string.admin_panel_title), contentWindowInsets = WindowInsets.statusBars) {
         val i = ind ?: run { MapitaLoadingState(); return@MapitaScreen }
         Box(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), contentAlignment = Alignment.TopCenter) {
             Column(
                 Modifier.widthIn(max = Sizing.ContentMaxWidth).fillMaxWidth().padding(Spacing.lg),
                 verticalArrangement = Arrangement.spacedBy(Spacing.md),
             ) {
-                MapitaSectionHeader("Mapa", icon = Icons.Outlined.Map)
+                MapitaSectionHeader(stringResource(R.string.admin_map), icon = Icons.Outlined.Map)
                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                    MapitaMetricTile("Edificios y áreas", "${i.edificios}", Icons.Outlined.Apartment, Modifier.weight(1f), MapitaCardStyle.Highlighted)
-                    MapitaMetricTile("Salones", "${i.salones}", Icons.Outlined.MeetingRoom, Modifier.weight(1f), MapitaCardStyle.Highlighted)
+                    MapitaMetricTile(stringResource(R.string.admin_buildings_areas), "${i.edificios}", Icons.Outlined.Apartment, Modifier.weight(1f), MapitaCardStyle.Highlighted)
+                    MapitaMetricTile(stringResource(R.string.stats_rooms), "${i.salones}", Icons.Outlined.MeetingRoom, Modifier.weight(1f), MapitaCardStyle.Highlighted)
                 }
-                MapitaSectionHeader("Usuarios", icon = Icons.Outlined.Groups)
+                MapitaSectionHeader(stringResource(R.string.admin_users), icon = Icons.Outlined.Groups)
                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                    MapitaMetricTile("Docentes", "%,d".format(Formatos.locale, i.docentes), Icons.Outlined.School, Modifier.weight(1f), onClick = onUsuarios)
-                    MapitaMetricTile("Alumnos", "%,d".format(Formatos.locale, i.alumnos), Icons.Outlined.Groups, Modifier.weight(1f), onClick = onUsuarios)
+                    MapitaMetricTile(stringResource(R.string.stats_teachers), "%,d".format(Formatos.locale, i.docentes), Icons.Outlined.School, Modifier.weight(1f), onClick = onUsuarios)
+                    MapitaMetricTile(stringResource(R.string.stats_students), "%,d".format(Formatos.locale, i.alumnos), Icons.Outlined.Groups, Modifier.weight(1f), onClick = onUsuarios)
                 }
 
-                MapitaSectionHeader("Incidentes recientes", actionLabel = "Atender", onAction = onVerReportes)
+                MapitaSectionHeader(stringResource(R.string.admin_recent_incidents), actionLabel = stringResource(R.string.admin_attend), onAction = onVerReportes)
                 MapitaCard(style = MapitaCardStyle.Brand, onClick = onVerReportes) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                        Contador("Pendientes", i.pendientes)
-                        Contador("En atención", i.enAtencion)
-                        Contador("Resueltos", i.resueltos)
+                        Contador(stringResource(R.string.admin_pending), i.pendientes)
+                        Contador(stringResource(R.string.admin_in_progress), i.enAtencion)
+                        Contador(stringResource(R.string.admin_resolved), i.resueltos)
                     }
-                    Text("Total: ${i.totalReportes}", style = MaterialTheme.typography.labelMedium, modifier = Modifier.align(Alignment.End))
+                    Text(stringResource(R.string.admin_total, i.totalReportes), style = MaterialTheme.typography.labelMedium, modifier = Modifier.align(Alignment.End))
                 }
 
-                MapitaSectionHeader("Tendencia de reportes (por mes)")
+                MapitaSectionHeader(stringResource(R.string.admin_trend))
                 TrendLine(i.tendencia)
 
-                MapitaSectionHeader("Gestión")
+                MapitaSectionHeader(stringResource(R.string.admin_management))
                 MapitaCard {
-                    AccesoGestion(Icons.Outlined.ManageAccounts, "Gestión de usuarios", "Buscar, editar, activar o desactivar cuentas", onUsuarios)
+                    AccesoGestion(Icons.Outlined.ManageAccounts, stringResource(R.string.admin_users_title), stringResource(R.string.admin_users_desc), onUsuarios)
                     HorizontalDivider()
-                    AccesoGestion(Icons.Outlined.Event, "Gestión de eventos", "Publicar y editar la cartelera", onEventos)
+                    AccesoGestion(Icons.Outlined.Event, stringResource(R.string.admin_events_title), stringResource(R.string.admin_events_desc), onEventos)
                     HorizontalDivider()
-                    AccesoGestion(Icons.Outlined.Map, "Administración del mapa", "Edificios, horarios y mapa del campus", onMapa)
+                    AccesoGestion(Icons.Outlined.Map, stringResource(R.string.admin_map_title), stringResource(R.string.admin_map_desc), onMapa)
                 }
             }
         }
@@ -163,10 +165,11 @@ private fun TrendLine(puntos: List<Pair<YearMonth, Int>>) {
     val relleno = MapitaTheme.colors.brandMint
     val guia = MaterialTheme.colorScheme.outlineVariant
     val max = (puntos.maxOfOrNull { it.second } ?: 0).coerceAtLeast(1)
-    val mes = { ym: YearMonth -> ym.month.getDisplayName(TextStyle.SHORT, Formatos.locale).replace(".", "").replaceFirstChar { it.titlecase(Locale.ROOT) } }
+    val mes = { ym: YearMonth -> Formatos.mesCorto(ym) }
     val descripcion = puntos.joinToString { "${mes(it.first)}: ${it.second}" }
 
-    MapitaCard(modifier = Modifier.semantics(mergeDescendants = true) { contentDescription = "Reportes por mes: $descripcion" }) {
+    val cd = stringResource(R.string.admin_trend_cd, descripcion)
+    MapitaCard(modifier = Modifier.semantics(mergeDescendants = true) { contentDescription = cd }) {
         Row(Modifier.fillMaxWidth()) {
             puntos.forEach { (_, n) -> Text("$n", style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center, modifier = Modifier.weight(1f)) }
         }

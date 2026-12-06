@@ -27,6 +27,8 @@ data class ResultadoBusqueda(
     val titulo: String,
     val subtitulo: String,
     val categoria: CategoriaUbicacion?,
+    /** Pisos del edificio o piso del salón; la UI lo convierte en texto según el idioma. */
+    val numero: Int? = null,
 )
 
 /**
@@ -62,13 +64,13 @@ object MotorBusqueda {
             }
             edificios.filter { (categoria == null || it.categoria == categoria) && coincide(q, it.id, it.nombre, *it.alias.toTypedArray()) }
                 .sortedWith(compareBy({ !normalizar(it.id).startsWith(q) }, { it.nombre.length }, { it.nombre }))
-                .forEach { add(ResultadoBusqueda(TipoResultado.EDIFICIO, it.id, it.id, null, it.nombre, "${it.categoria.etiqueta} · ${it.pisos} piso(s)", it.categoria)) }
+                .forEach { add(ResultadoBusqueda(TipoResultado.EDIFICIO, it.id, it.id, null, it.nombre, "", it.categoria, it.pisos)) }
             salones.filter { s ->
                 val e = porId[s.edificioId]
                 (categoria == null || e?.categoria == categoria) && q.isNotEmpty() && coincide(q, s.nombre, s.id)
             }.forEach { s ->
                 val e = porId[s.edificioId]
-                add(ResultadoBusqueda(TipoResultado.SALON, s.id, s.edificioId, s.id, s.nombre, "${e?.nombre ?: s.edificioId} · ${if (s.piso <= 0) "Planta baja" else "Piso ${s.piso}"}", e?.categoria))
+                add(ResultadoBusqueda(TipoResultado.SALON, s.id, s.edificioId, s.id, s.nombre, e?.nombre ?: s.edificioId, e?.categoria, s.piso))
             }
         }
         return resultados.take(limite)
@@ -90,13 +92,14 @@ class SearchRepository(private val context: Context) {
     suspend fun borrar() = context.searchStore.edit { it.remove(RECIENTES) }
 
     private fun codificar(r: ResultadoBusqueda) =
-        listOf(r.tipo.name, r.id, r.edificioId, r.salonId.orEmpty(), r.titulo, r.subtitulo, r.categoria?.name.orEmpty()).joinToString(SEP_CAMPO)
+        listOf(r.tipo.name, r.id, r.edificioId, r.salonId.orEmpty(), r.titulo, r.subtitulo, r.categoria?.name.orEmpty(), r.numero?.toString().orEmpty()).joinToString(SEP_CAMPO)
 
     private fun decodificar(s: String): ResultadoBusqueda? = runCatching {
         val c = s.split(SEP_CAMPO)
         ResultadoBusqueda(
             TipoResultado.valueOf(c[0]), c[1], c[2], c[3].ifEmpty { null }, c[4], c[5],
             c[6].ifEmpty { null }?.let { CategoriaUbicacion.valueOf(it) },
+            c.getOrNull(7)?.toIntOrNull(),
         )
     }.getOrNull()
 

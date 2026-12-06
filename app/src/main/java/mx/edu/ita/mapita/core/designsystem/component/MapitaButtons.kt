@@ -1,5 +1,7 @@
 package mx.edu.ita.mapita.core.designsystem.component
 
+import androidx.compose.ui.res.stringResource
+import mx.edu.ita.mapita.R
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -61,10 +63,11 @@ fun MapitaButton(
     leadingIcon: ImageVector? = null,
     fillWidth: Boolean = true,
 ) {
+    val cargandoCd = stringResource(R.string.cd_loading)
     val base = modifier
         .then(if (fillWidth) Modifier.fillMaxWidth() else Modifier)
         .defaultMinSize(minHeight = Sizing.ButtonHeight)
-        .semantics { if (loading) stateDescription = "Cargando" }
+        .semantics { if (loading) stateDescription = cargandoCd }
     val clickable = enabled && !loading
     val content: @Composable () -> Unit = {
         ButtonContent(text = text, loading = loading, leadingIcon = leadingIcon)

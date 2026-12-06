@@ -1,5 +1,7 @@
 package mx.edu.ita.mapita.feature.reports
 
+import androidx.compose.ui.res.stringResource
+import mx.edu.ita.mapita.R
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -75,7 +77,7 @@ fun ReportFormScreen(usuarioId: String, onBack: () -> Unit, onVerReporte: (Strin
     BackHandler(enabled = state.tieneCambios && state.creadoId == null) { confirmarSalida = true }
 
     MapitaScreen(
-        title = "Reporte de fallas",
+        title = stringResource(R.string.rep_form_title),
         onBack = { if (state.tieneCambios && state.creadoId == null) confirmarSalida = true else onBack() },
         contentWindowInsets = WindowInsets.statusBars,
     ) {
@@ -89,61 +91,61 @@ fun ReportFormScreen(usuarioId: String, onBack: () -> Unit, onVerReporte: (Strin
                     MapitaCard(style = MapitaCardStyle.Brand) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(u.nombre, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                            MapitaStatusBadge(u.rol.etiqueta, BadgeTone.Gold)
+                            MapitaStatusBadge(stringResource(u.rol.etiqueta), BadgeTone.Gold)
                         }
                         Text("${u.numControl} · ${u.correo}", style = MaterialTheme.typography.bodySmall)
                     }
                 }
-                Text("Los campos marcados con * son obligatorios.", style = MaterialTheme.typography.bodySmall, color = MapitaTheme.colors.textSecondary)
+                Text(stringResource(R.string.form_required_hint), style = MaterialTheme.typography.bodySmall, color = MapitaTheme.colors.textSecondary)
 
                 MapitaDropdownField(
-                    label = "Tipo de incidencia *",
+                    label = stringResource(R.string.rep_field_type),
                     options = TipoIncidencia.entries,
                     selected = state.tipo,
                     onSelect = vm::onTipo,
-                    optionLabel = { it.etiqueta },
-                    placeholder = "Selecciona una categoría",
-                    errorMessage = state.errores[Campo.TIPO],
+                    optionLabel = { stringResource(it.etiqueta) },
+                    placeholder = stringResource(R.string.rep_field_type_ph),
+                    errorMessage = state.errores[Campo.TIPO]?.resolver(),
                     enabled = !bloqueado,
                 )
                 MapitaDropdownField(
-                    label = "Edificio *",
+                    label = stringResource(R.string.evadm_field_building),
                     options = edificios,
                     selected = state.edificio,
                     onSelect = vm::onEdificio,
                     optionLabel = { it.nombre },
-                    placeholder = "Selecciona un edificio",
-                    errorMessage = state.errores[Campo.EDIFICIO],
+                    placeholder = stringResource(R.string.rep_field_building_ph),
+                    errorMessage = state.errores[Campo.EDIFICIO]?.resolver(),
                     enabled = !bloqueado,
                 )
                 MapitaDropdownField(
-                    label = "Piso *",
+                    label = stringResource(R.string.rep_field_floor),
                     options = state.pisosDisponibles,
                     selected = state.piso,
                     onSelect = vm::onPiso,
-                    optionLabel = Formatos::piso,
-                    placeholder = if (state.edificio == null) "Primero elige el edificio" else "Selecciona un piso",
-                    errorMessage = state.errores[Campo.PISO],
+                    optionLabel = { Formatos.piso(it) },
+                    placeholder = stringResource(if (state.edificio == null) R.string.rep_choose_building_first else R.string.rep_field_floor_ph),
+                    errorMessage = state.errores[Campo.PISO]?.resolver(),
                     enabled = !bloqueado && state.edificio != null,
                 )
                 MapitaDropdownField(
-                    label = "Aula o área *",
+                    label = stringResource(R.string.rep_field_area),
                     options = areas,
                     selected = state.area,
                     onSelect = vm::onArea,
-                    optionLabel = { it.etiqueta },
-                    placeholder = if (state.edificio == null) "Primero elige el edificio" else "Selecciona un aula o área",
-                    errorMessage = state.errores[Campo.AREA].takeIf { state.area?.salon != null || state.area == null },
+                    optionLabel = { it.salon?.nombre ?: stringResource(R.string.rep_other_area) },
+                    placeholder = stringResource(if (state.edificio == null) R.string.rep_choose_building_first else R.string.rep_field_area_ph),
+                    errorMessage = state.errores[Campo.AREA]?.resolver().takeIf { state.area?.salon != null || state.area == null },
                     enabled = !bloqueado && state.edificio != null,
                 )
                 if (state.area != null && state.area?.salon == null) {
                     MapitaTextField(
                         value = state.areaLibre,
                         onValueChange = vm::onAreaLibre,
-                        label = "Describe el área *",
-                        placeholder = "Ej. Pasillo planta baja, junto a la entrada",
+                        label = stringResource(R.string.rep_field_area_free),
+                        placeholder = stringResource(R.string.rep_field_area_free_ph),
                         leadingIcon = Icons.Outlined.Place,
-                        errorMessage = state.errores[Campo.AREA],
+                        errorMessage = state.errores[Campo.AREA]?.resolver(),
                         maxLength = 80,
                         enabled = !bloqueado,
                     )
@@ -151,13 +153,13 @@ fun ReportFormScreen(usuarioId: String, onBack: () -> Unit, onVerReporte: (Strin
                 MapitaTextField(
                     value = state.descripcion,
                     onValueChange = vm::onDescripcion,
-                    label = "Descripción *",
-                    placeholder = "¿Qué falla? ¿Desde cuándo? ¿Es un riesgo?",
+                    label = stringResource(R.string.evadm_field_desc),
+                    placeholder = stringResource(R.string.rep_field_desc_ph),
                     leadingIcon = Icons.Outlined.EditNote,
                     singleLine = false,
                     minLines = 4,
                     maxLength = MAX_DESCRIPCION,
-                    errorMessage = state.errores[Campo.DESCRIPCION],
+                    errorMessage = state.errores[Campo.DESCRIPCION]?.resolver(),
                     imeAction = ImeAction.Default,
                     enabled = !bloqueado,
                 )
@@ -171,13 +173,13 @@ fun ReportFormScreen(usuarioId: String, onBack: () -> Unit, onVerReporte: (Strin
                 )
                 if (!enLinea) {
                     Text(
-                        "Sin conexión: el reporte se guardará en tu teléfono y se enviará al recuperar internet.",
+                        stringResource(R.string.rep_offline_hint),
                         style = MaterialTheme.typography.bodySmall,
                         color = MapitaTheme.colors.textSecondary,
                     )
                 }
                 MapitaButton(
-                    text = "Enviar Reporte",
+                    text = stringResource(R.string.rep_send),
                     onClick = vm::enviar,
                     loading = state.enviando,
                     enabled = !state.procesandoFotos,
@@ -191,23 +193,22 @@ fun ReportFormScreen(usuarioId: String, onBack: () -> Unit, onVerReporte: (Strin
         MapitaDialog(
             icon = Icons.Outlined.CheckCircle,
             iconTint = MapitaTheme.colors.success,
-            title = "Reporte registrado",
-            message = if (enLinea) "Tu reporte quedó como «Pendiente». Te avisaremos cuando cambie de estado."
-            else "Tu reporte quedó guardado como «Pendiente» y se enviará en cuanto tengas conexión.",
-            confirmLabel = "Ver seguimiento",
+            title = stringResource(R.string.rep_created_title),
+            message = stringResource(if (enLinea) R.string.rep_created_online else R.string.rep_created_offline),
+            confirmLabel = stringResource(R.string.rep_view_tracking),
             onConfirm = { onVerReporte(id) },
-            dismissLabel = "Volver a Reportes",
+            dismissLabel = stringResource(R.string.rep_back_to_list),
             onDismiss = onBack,
         )
     }
     if (confirmarSalida) {
         MapitaDialog(
-            title = "¿Descartar el reporte?",
-            message = "Perderás los datos y fotos que capturaste.",
-            confirmLabel = "Descartar",
+            title = stringResource(R.string.rep_discard_title),
+            message = stringResource(R.string.rep_discard_body),
+            confirmLabel = stringResource(R.string.action_discard),
             confirmStyle = MapitaButtonStyle.Danger,
             onConfirm = { confirmarSalida = false; onBack() },
-            dismissLabel = "Seguir editando",
+            dismissLabel = stringResource(R.string.discard_keep),
             onDismiss = { confirmarSalida = false },
         )
     }

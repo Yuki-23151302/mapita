@@ -1,5 +1,10 @@
 package mx.edu.ita.mapita.feature.admin
 
+import androidx.annotation.StringRes
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import mx.edu.ita.mapita.R
+import mx.edu.ita.mapita.core.ui.Texto
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -71,8 +76,8 @@ import mx.edu.ita.mapita.data.repository.CampusRepository
 import java.time.LocalTime
 
 /** Modo de apertura que el administrador fija para un edificio. */
-enum class ModoApertura(val etiqueta: String, val valor: Boolean?) {
-    AUTO("Por horario", null), ABIERTO("Abierto", true), CERRADO("Cerrado", false);
+enum class ModoApertura(@param:StringRes val etiqueta: Int, val valor: Boolean?) {
+    AUTO(R.string.mapadm_by_schedule, null), ABIERTO(R.string.mapadm_open, true), CERRADO(R.string.mapadm_closed, false);
     companion object { fun de(v: Boolean?) = entries.first { it.valor == v } }
 }
 
@@ -99,7 +104,7 @@ class MapAdminViewModel(
     fun cerrarResultado() { _importacion.value = null }
     fun apertura(e: Edificio, modo: ModoApertura) = viewModelScope.launch { admin.forzarAbierto(e.id, modo.valor) }
 
-    suspend fun nuevoEdificio(id: String, nombre: String, cat: CategoriaUbicacion, pisos: Int, a: LocalTime?, c: LocalTime?): String? =
+    suspend fun nuevoEdificio(id: String, nombre: String, cat: CategoriaUbicacion, pisos: Int, a: LocalTime?, c: LocalTime?): Texto? =
         admin.nuevoEdificio(id, nombre, cat, pisos, a, c, edificios.value.orEmpty().map { it.id.uppercase() }.toSet())
 }
 
@@ -119,14 +124,14 @@ fun MapAdminScreen(onBack: () -> Unit) {
     val selector = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let(vm::importar) }
 
     MapitaScreen(
-        title = "Administración del mapa",
+        title = stringResource(R.string.admin_map_title),
         onBack = onBack,
         contentWindowInsets = WindowInsets.statusBars,
         floatingActionButton = {
             ExtendedFloatingActionButton(
                 onClick = { nuevo = true },
                 icon = { Icon(Icons.Outlined.AddBusiness, contentDescription = null) },
-                text = { Text("Nuevo edificio") },
+                text = { Text(stringResource(R.string.mapadm_new_building)) },
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary,
             )
@@ -143,26 +148,26 @@ fun MapAdminScreen(onBack: () -> Unit) {
                     selector.launch(arrayOf("application/geo+json", "application/json", "application/octet-stream", "text/plain"))
                 }
             }
-            item { MapitaSectionHeader("Edificios (${lista.size})") }
+            item { MapitaSectionHeader(stringResource(R.string.mapadm_buildings, lista.size)) }
             items(lista, key = { it.id }) { e ->
                 MapitaCard {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                         Column(Modifier.weight(1f)) {
                             Text(e.nombre, style = MaterialTheme.typography.titleSmall)
                             Text(
-                                "${e.categoria.etiqueta} · ${e.pisos} piso(s)" + (if (e.horaApertura != null && e.horaCierre != null) " · ${Formatos.rangoHoras(e.horaApertura, e.horaCierre)}" else ""),
+                                stringResource(R.string.mapadm_building_line, stringResource(e.categoria.etiqueta), e.pisos) + (if (e.horaApertura != null && e.horaCierre != null) " · ${Formatos.rangoHoras(e.horaApertura, e.horaCierre)}" else ""),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MapitaTheme.colors.textSecondary,
                             )
                         }
                         val abierto = e.estaAbierto()
-                        MapitaStatusBadge(if (abierto) "Abierto" else "Cerrado", if (abierto) BadgeTone.Success else BadgeTone.Danger)
+                        MapitaStatusBadge(stringResource(if (abierto) R.string.mapadm_open else R.string.mapadm_closed), if (abierto) BadgeTone.Success else BadgeTone.Danger)
                     }
                     MapitaFilterChipRow(
                         options = ModoApertura.entries,
                         selected = ModoApertura.de(e.abiertoManual),
                         onSelect = { vm.apertura(e, it) },
-                        label = { it.etiqueta },
+                        label = { stringResource(it.etiqueta) },
                         contentPadding = PaddingValues(),
                     )
                 }
@@ -179,42 +184,45 @@ private fun MapCard(instalado: MapaInstalado?, procesando: Boolean, onSubir: () 
     MapitaCard(style = MapitaCardStyle.Highlighted) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
             Icon(Icons.Outlined.Map, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-            Text("Mapa del campus", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-            MapitaStatusBadge(if (instalado != null) "Instalado" else "Sin mapa", if (instalado != null) BadgeTone.Success else BadgeTone.Gold)
+            Text(stringResource(R.string.mapadm_campus_map), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            MapitaStatusBadge(stringResource(if (instalado != null) R.string.mapadm_installed else R.string.mapadm_no_map), if (instalado != null) BadgeTone.Success else BadgeTone.Gold)
         }
         if (instalado == null) {
-            Text("Aún no se ha subido el GeoJSON del campus. Dibújenlo en geojson.io siguiendo el contrato y súbanlo aquí.", style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(R.string.mapadm_no_map_body), style = MaterialTheme.typography.bodyMedium)
         } else {
-            Text("Actualizado: ${Formatos.fechaHora(instalado.actualizado)}", style = MaterialTheme.typography.bodySmall, color = MapitaTheme.colors.textSecondary)
+            Text(stringResource(R.string.mapadm_updated, Formatos.fechaHora(instalado.actualizado)), style = MaterialTheme.typography.bodySmall, color = MapitaTheme.colors.textSecondary)
             Text(resumen(instalado.revision), style = MaterialTheme.typography.bodyMedium)
             if (instalado.revision.advertencias.isNotEmpty()) {
-                Text("${instalado.revision.advertencias.size} advertencia(s) por revisar", style = MaterialTheme.typography.bodySmall, color = MapitaTheme.colors.textSecondary)
+                Text(stringResource(R.string.mapadm_warnings, instalado.revision.advertencias.size), style = MaterialTheme.typography.bodySmall, color = MapitaTheme.colors.textSecondary)
             }
         }
-        MapitaButton("Subir mapa actualizado", onClick = onSubir, loading = procesando, leadingIcon = Icons.Outlined.UploadFile)
-        Text("Para modificar la forma de un área, edítenla en geojson.io y vuelvan a subir el archivo.", style = MaterialTheme.typography.bodySmall, color = MapitaTheme.colors.textSecondary)
+        MapitaButton(stringResource(R.string.mapadm_upload), onClick = onSubir, loading = procesando, leadingIcon = Icons.Outlined.UploadFile)
+        Text(stringResource(R.string.mapadm_edit_hint), style = MaterialTheme.typography.bodySmall, color = MapitaTheme.colors.textSecondary)
     }
 }
 
-private fun resumen(r: RevisionGeoJson) =
-    "${r.edificios} edificios · ${r.conteo["area"] ?: 0} áreas · ${r.andadores} andadores · ${r.conteo["entrada"] ?: 0} entradas · ${r.conteo["poi"] ?: 0} puntos de interés"
+@Composable
+private fun resumen(r: RevisionGeoJson) = stringResource(
+    R.string.mapadm_summary, r.edificios, r.areas, r.puertas, r.rutas, r.conexiones,
+)
 
 @Composable
 private fun ImportResultDialog(r: ImportacionMapa, hayAnterior: Boolean, onClose: () -> Unit) {
     val (titulo, revision) = when (r) {
-        is ImportacionMapa.Instalado -> "Mapa instalado" to r.revision
-        is ImportacionMapa.Rechazado -> "El mapa no se instaló" to r.revision
-        ImportacionMapa.NoLegible -> "No se pudo leer el archivo" to null
+        is ImportacionMapa.Instalado -> stringResource(R.string.mapadm_result_ok) to r.revision
+        is ImportacionMapa.Rechazado -> stringResource(R.string.mapadm_result_rejected) to r.revision
+        ImportacionMapa.NoLegible -> stringResource(R.string.mapadm_result_unreadable) to null
     }
     MapitaDialog(
         icon = if (r is ImportacionMapa.Instalado) Icons.Outlined.CheckCircle else Icons.Outlined.ErrorOutline,
         iconTint = if (r is ImportacionMapa.Instalado) MapitaTheme.colors.success else MapitaTheme.colors.danger,
         title = titulo,
         message = when (r) {
-            is ImportacionMapa.Instalado -> resumen(r.revision)
-            is ImportacionMapa.Rechazado -> "Corrige lo siguiente en geojson.io y vuelve a subirlo. " +
-                if (hayAnterior) "El mapa anterior sigue activo." else "Todavía no hay un mapa instalado."
-            ImportacionMapa.NoLegible -> "Elige el archivo .geojson exportado desde geojson.io."
+            is ImportacionMapa.Instalado -> resumen(r.revision) + "\n\n" +
+                stringResource(if (r.publicado) R.string.mapadm_published else R.string.mapadm_not_published)
+            is ImportacionMapa.Rechazado -> stringResource(R.string.mapadm_fix) + " " +
+                stringResource(if (hayAnterior) R.string.mapadm_previous_active else R.string.mapadm_no_previous)
+            ImportacionMapa.NoLegible -> stringResource(R.string.mapadm_choose_file)
         },
         body = revision?.let { rev ->
             {
@@ -226,7 +234,7 @@ private fun ImportResultDialog(r: ImportacionMapa, hayAnterior: Boolean, onClose
                 }
             }
         },
-        confirmLabel = "Entendido",
+        confirmLabel = stringResource(R.string.action_understood),
         onConfirm = onClose,
         onDismiss = onClose,
     )
@@ -234,6 +242,12 @@ private fun ImportResultDialog(r: ImportacionMapa, hayAnterior: Boolean, onClose
 
 @Composable
 private fun NewBuildingDialog(vm: MapAdminViewModel, onClose: () -> Unit) {
+    val context = LocalContext.current
+    val errClave = stringResource(R.string.mapadm_err_key)
+    val errNombre = stringResource(R.string.mapadm_err_name)
+    val errCategoria = stringResource(R.string.mapadm_err_category)
+    val errPisos = stringResource(R.string.mapadm_err_floors)
+    val errCierre = stringResource(R.string.mapadm_err_close)
     var clave by remember { mutableStateOf("") }
     var nombre by remember { mutableStateOf("") }
     var categoria by remember { mutableStateOf<CategoriaUbicacion?>(null) }
@@ -246,29 +260,29 @@ private fun NewBuildingDialog(vm: MapAdminViewModel, onClose: () -> Unit) {
 
     MapitaDialog(
         icon = Icons.Outlined.AddBusiness,
-        title = "Nuevo edificio",
-        message = "Usa la misma clave que en el plano y en el GeoJSON (ej. L-12).",
+        title = stringResource(R.string.mapadm_new_building),
+        message = stringResource(R.string.mapadm_new_hint),
         body = {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-                MapitaTextField(clave, { clave = it.uppercase(); errores = errores - "clave" }, "Clave *", errorMessage = errores["clave"], maxLength = 8)
-                MapitaTextField(nombre, { nombre = it; errores = errores - "nombre" }, "Nombre *", placeholder = "Edificio L-12", errorMessage = errores["nombre"], maxLength = 60)
-                MapitaDropdownField("Categoría *", CategoriaUbicacion.entries, categoria, { categoria = it; errores = errores - "categoria" }, { it.etiqueta }, errorMessage = errores["categoria"])
-                MapitaTextField(pisos, { pisos = it.filter(Char::isDigit).take(2) }, "Número de pisos *", keyboardType = KeyboardType.Number, errorMessage = errores["pisos"])
+                MapitaTextField(clave, { clave = it.uppercase(); errores = errores - "clave" }, stringResource(R.string.mapadm_key), errorMessage = errores["clave"], maxLength = 8)
+                MapitaTextField(nombre, { nombre = it; errores = errores - "nombre" }, stringResource(R.string.mapadm_name), placeholder = "L-12", errorMessage = errores["nombre"], maxLength = 60)
+                MapitaDropdownField(stringResource(R.string.mapadm_category), CategoriaUbicacion.entries, categoria, { categoria = it; errores = errores - "categoria" }, { stringResource(it.etiqueta) }, errorMessage = errores["categoria"])
+                MapitaTextField(pisos, { pisos = it.filter(Char::isDigit).take(2) }, stringResource(R.string.mapadm_floors), keyboardType = KeyboardType.Number, errorMessage = errores["pisos"])
                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                    MapitaTimeField("Abre", apertura, { apertura = it }, Modifier.weight(1f))
-                    MapitaTimeField("Cierra", cierre, { cierre = it }, Modifier.weight(1f), errores["cierre"])
+                    MapitaTimeField(stringResource(R.string.mapadm_opens), apertura, { apertura = it }, Modifier.weight(1f))
+                    MapitaTimeField(stringResource(R.string.mapadm_closes), cierre, { cierre = it }, Modifier.weight(1f), errores["cierre"])
                 }
             }
         },
-        confirmLabel = if (guardando) "Guardando…" else "Registrar edificio",
+        confirmLabel = stringResource(if (guardando) R.string.action_saving else R.string.mapadm_register),
         onConfirm = {
             val e = buildMap {
-                if (!Regex("^[A-Z]{1,3}-?\\d{0,2}$").matches(clave.trim())) put("clave", "Usa letras y números, ej. L-12")
-                if (nombre.trim().length < 3) put("nombre", "Escribe el nombre")
-                if (categoria == null) put("categoria", "Elige la categoría")
-                if ((pisos.toIntOrNull() ?: 0) !in 1..10) put("pisos", "Entre 1 y 10")
+                if (!Regex("^[A-Z]{1,3}-?\\d{0,2}$").matches(clave.trim())) put("clave", errClave)
+                if (nombre.trim().length < 3) put("nombre", errNombre)
+                if (categoria == null) put("categoria", errCategoria)
+                if ((pisos.toIntOrNull() ?: 0) !in 1..10) put("pisos", errPisos)
                 val a = apertura; val c = cierre
-                if (a != null && c != null && !c.isAfter(a)) put("cierre", "Debe ser después de la apertura")
+                if (a != null && c != null && !c.isAfter(a)) put("cierre", errCierre)
             }
             errores = e
             if (e.isEmpty() && !guardando) {
@@ -276,11 +290,11 @@ private fun NewBuildingDialog(vm: MapAdminViewModel, onClose: () -> Unit) {
                 scope.launch {
                     val error = vm.nuevoEdificio(clave, nombre, categoria!!, pisos.toInt(), apertura, cierre)
                     guardando = false
-                    if (error == null) onClose() else errores = mapOf("clave" to error)
+                    if (error == null) onClose() else errores = mapOf("clave" to error.resolver(context))
                 }
             }
         },
-        dismissLabel = "Cancelar",
+        dismissLabel = stringResource(R.string.action_cancel),
         onDismiss = onClose,
     )
 }

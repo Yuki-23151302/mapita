@@ -27,7 +27,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material.icons.outlined.ContactSupport
 import androidx.compose.runtime.Composable
+import mx.edu.ita.mapita.core.designsystem.component.MapitaButtonStyle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -56,73 +58,81 @@ import mx.edu.ita.mapita.core.designsystem.theme.Spacing
 
 /** Preguntas frecuentes (sección 8 de la guía de usuario). */
 private val preguntas = listOf(
-    "El mapa no muestra mi ubicación" to "Verifica que el permiso de ubicación esté activado en Ajustes de la aplicación y en la configuración del teléfono. Dentro de los edificios la señal GPS puede ser menos precisa.",
-    "No puedo iniciar sesión" to "Confirma que tu número de control esté bien escrito (8 dígitos) y usa «¿Olvidaste tu contraseña?». Si el problema continúa, acude al Departamento de Sistemas.",
-    "No recibo avisos de cambio de salón" to "Revisa que «Cambios de horario y salón» esté activado en Ajustes › Notificaciones y que Android permita las notificaciones de mapITA.",
-    "No se envía mi reporte o justificante" to "Sin conexión se guardan en tu teléfono como «Pendiente de envío» y se mandan solos al recuperar internet. Revisa también que no adjuntes más de 5 fotografías.",
-    "¿Puedo usar mapITA sin cuenta?" to "Sí. Con «Entrar como invitado» puedes consultar el mapa, buscar edificios y ver eventos. Para clases, asistencia y reportes necesitas tu cuenta institucional.",
+    R.string.faq_1_q to R.string.faq_1_a,
+    R.string.faq_2_q to R.string.faq_2_a,
+    R.string.faq_3_q to R.string.faq_3_a,
+    R.string.faq_4_q to R.string.faq_4_a,
+    R.string.faq_5_q to R.string.faq_5_a,
 )
 
 /** Equipo que desarrolló la aplicación. */
 private val equipo = listOf(
-    "Elvia Yuridia Flores Dueñas" to "Desarrollo · sistema de diseño y mapa",
-    "Natalia Macías Puentes" to "Desarrollo · administración y flujos",
+    "Elvia Yuridia Flores Dueñas" to R.string.team_role_elvia,
+    "Natalia Macías Puentes" to R.string.team_role_natalia,
 )
 
 /** «Ayuda y contacto» (Figura A.16, derecha): preguntas frecuentes, soporte y creadores. */
 @Composable
-fun SupportScreen(onBack: () -> Unit) {
+fun SupportScreen(onBack: () -> Unit, onContacto: () -> Unit = {}) {
     val context = LocalContext.current
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val correo = stringResource(R.string.support_email)
+    val asunto = stringResource(R.string.contact_subject)
+    val sinCorreo = stringResource(R.string.support_no_mail_app, correo)
 
-    MapitaScreen(title = "Ayuda y contacto", onBack = onBack, snackbarHostState = snackbar, contentWindowInsets = WindowInsets.statusBars) {
+    MapitaScreen(title = stringResource(R.string.profile_support), onBack = onBack, snackbarHostState = snackbar, contentWindowInsets = WindowInsets.statusBars) {
         Box(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), contentAlignment = Alignment.TopCenter) {
             Column(Modifier.widthIn(max = Sizing.ContentMaxWidth).fillMaxWidth().padding(Spacing.lg), verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
-                MapitaSectionHeader("Preguntas frecuentes")
+                MapitaSectionHeader(stringResource(R.string.support_faq))
                 MapitaCard {
                     preguntas.forEachIndexed { i, (p, r) ->
                         if (i > 0) HorizontalDivider()
-                        FaqItem(p, r)
+                        FaqItem(stringResource(p), stringResource(r))
                     }
                 }
 
-                MapitaSectionHeader("Soporte")
+                MapitaSectionHeader(stringResource(R.string.support_section))
                 MapitaCard {
                     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.md), verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Outlined.SupportAgent, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                        Text("¿Tienes dudas o encontraste un error en mapITA? Escríbenos o acude al Departamento de Sistemas del instituto.", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                        Text(stringResource(R.string.support_body), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
                     }
                     MapitaButton(
-                        text = "Contáctanos",
+                        text = stringResource(R.string.support_contact),
                         enabled = correo.isNotBlank(),
                         leadingIcon = Icons.Outlined.MailOutline,
                         onClick = {
                             val intent = Intent(Intent.ACTION_SENDTO, "mailto:".toUri()).apply {
                                 putExtra(Intent.EXTRA_EMAIL, arrayOf(correo))
-                                putExtra(Intent.EXTRA_SUBJECT, "Soporte mapITA")
+                                putExtra(Intent.EXTRA_SUBJECT, asunto)
                             }
                             try { context.startActivity(intent) } catch (_: ActivityNotFoundException) {
-                                scope.launch { snackbar.showSnackbar("No hay una app de correo. Escribe a $correo") }
+                                scope.launch { snackbar.showSnackbar(sinCorreo) }
                             }
                         },
                     )
+                    MapitaButton(
+                        text = stringResource(R.string.support_more_channels),
+                        onClick = onContacto,
+                        style = MapitaButtonStyle.Outlined,
+                        leadingIcon = Icons.Outlined.ContactSupport,
+                    )
                     if (correo.isBlank()) {
-                        Text("El correo de soporte aún no está configurado.", style = MaterialTheme.typography.bodySmall, color = MapitaTheme.colors.textSecondary)
+                        Text(stringResource(R.string.support_no_email), style = MaterialTheme.typography.bodySmall, color = MapitaTheme.colors.textSecondary)
                     }
                 }
 
-                MapitaSectionHeader("Creadores")
+                MapitaSectionHeader(stringResource(R.string.support_creators))
                 MapitaCard(style = MapitaCardStyle.Brand) {
                     Box(Modifier.fillMaxWidth().background(MapitaTheme.colors.brandDeep, MaterialTheme.shapes.medium).padding(Spacing.sm), contentAlignment = Alignment.Center) {
                         MapitaLogo(variant = MapitaLogoVariant.Wordmark, maxWidth = Sizing.IllustrationSize * 2)
                     }
-                    Text("Instituto Tecnológico de Aguascalientes · Ingeniería en Tecnologías de la Información y Comunicaciones", style = MaterialTheme.typography.bodySmall)
+                    Text(stringResource(R.string.support_institute), style = MaterialTheme.typography.bodySmall)
                     equipo.forEach { (nombre, rol) ->
                         Column {
                             Text(nombre, style = MaterialTheme.typography.titleSmall)
-                            Text(rol, style = MaterialTheme.typography.bodySmall, color = MapitaTheme.colors.brandMint)
+                            Text(stringResource(rol), style = MaterialTheme.typography.bodySmall, color = MapitaTheme.colors.brandMint)
                         }
                     }
                 }
@@ -134,10 +144,12 @@ fun SupportScreen(onBack: () -> Unit) {
 @Composable
 private fun FaqItem(pregunta: String, respuesta: String) {
     var abierto by rememberSaveable(pregunta) { mutableStateOf(false) }
+    val expandida = stringResource(R.string.state_expanded)
+    val contraida = stringResource(R.string.state_collapsed)
     Column {
         Surface(onClick = { abierto = !abierto }, color = MaterialTheme.colorScheme.surface) {
             Row(
-                Modifier.fillMaxWidth().heightIn(min = Sizing.MinTouchTarget).semantics { stateDescription = if (abierto) "Expandida" else "Contraída" },
+                Modifier.fillMaxWidth().heightIn(min = Sizing.MinTouchTarget).semantics { stateDescription = if (abierto) expandida else contraida },
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
             ) {

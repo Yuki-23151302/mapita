@@ -5,6 +5,7 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Transaction
 import androidx.room.Upsert
 import kotlinx.coroutines.flow.Flow
 import mx.edu.ita.mapita.core.model.EstadoClase
@@ -64,6 +65,12 @@ interface UsuarioDao {
     suspend fun cambiarActivo(id: String, activo: Boolean)
 
     @Upsert suspend fun guardar(usuario: UsuarioEntity)
+
+    @Query("UPDATE usuario SET password_hash = :hash, salt = :salt WHERE id = :id")
+    suspend fun cambiarPassword(id: String, hash: String, salt: String)
+
+    @Query("SELECT * FROM usuario WHERE id = :id")
+    suspend fun porId(id: String): UsuarioEntity?
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertarTodos(usuarios: List<UsuarioEntity>)
 }
 
@@ -264,6 +271,14 @@ interface AcademicoDao {
     suspend fun marcarAvisoVisto(id: Long)
 
     @Insert suspend fun insertarAviso(aviso: AvisoCambioSalonEntity): Long
+
+    // Sincronización con la nube (SincronizacionNube)
+    @Query("SELECT * FROM clase WHERE id = :id") suspend fun claseEntidad(id: String): ClaseEntity?
+    @Query("SELECT clase_id FROM inscripcion WHERE alumno_id = :alumnoId") suspend fun idsClasesDeAlumno(alumnoId: String): List<String>
+    @Query("SELECT * FROM salon WHERE id = :id") suspend fun salon(id: String): SalonEntity?
+    @Query("SELECT COUNT(*) FROM usuario WHERE id = :id") suspend fun existeUsuario(id: String): Int
+    @Query("SELECT correo FROM usuario WHERE id = :id") suspend fun correoDe(id: String): String?
+    @Query("SELECT num_control FROM usuario WHERE id = :id") suspend fun controlDe(id: String): String?
 }
 
 // ─────────────────────────────── Eventos ───────────────────────────────
@@ -279,8 +294,19 @@ interface EventoDao {
     @Query("SELECT * FROM evento WHERE id = :id")
     fun observar(id: String): Flow<EventoEntity?>
 
+    @Query("SELECT * FROM evento")
+    suspend fun lista(): List<EventoEntity>
+
     @Upsert suspend fun guardar(evento: EventoEntity)
     @Query("DELETE FROM evento WHERE id = :id") suspend fun eliminar(id: String)
+    @Query("DELETE FROM evento") suspend fun eliminarTodos()
+
+    /** Sustituye la cartelera local por la de la nube. */
+    @Transaction
+    suspend fun reemplazarTodos(eventos: List<EventoEntity>) {
+        eliminarTodos()
+        insertarTodos(eventos)
+    }
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertarTodos(eventos: List<EventoEntity>)
 }
 
@@ -337,6 +363,9 @@ interface ReporteDao {
 
     @Query("UPDATE reporte SET sincronizado = 1 WHERE id = :id")
     suspend fun marcarSincronizado(id: String)
+
+    @Query("SELECT * FROM reporte WHERE id = :id") suspend fun porId(id: String): ReporteEntity?
+    @Query("SELECT COUNT(*) FROM edificio WHERE id = :id") suspend fun existeEdificio(id: String): Int
 
     @Query("SELECT estado, COUNT(*) AS total FROM reporte GROUP BY estado")
     fun conteoPorEstado(): Flow<List<ConteoEstadoRow>>

@@ -6,7 +6,10 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
+import mx.edu.ita.mapita.core.ui.Nombres
+import mx.edu.ita.mapita.data.repository.SettingsRepository
 import kotlinx.coroutines.launch
 import mx.edu.ita.mapita.R
 import mx.edu.ita.mapita.data.repository.AuthRepository
@@ -20,6 +23,8 @@ data class LoginUiState(
     @param:StringRes val errorPassword: Int? = null,
     @param:StringRes val errorGeneral: Int? = null,
     val cargando: Boolean = false,
+    /** Cuenta que activó el inicio biométrico en este teléfono (nombre para mostrar). */
+    val cuentaBiometrica: String? = null,
 ) {
     /** El botón se habilita en cuanto hay algo que validar. */
     val puedeEnviar: Boolean get() = numControl.isNotBlank() && password.isNotEmpty() && !cargando
@@ -28,10 +33,34 @@ data class LoginUiState(
 class LoginViewModel(
     private val authRepository: AuthRepository,
     private val sessionRepository: SessionRepository,
+    private val settingsRepository: SettingsRepository? = null,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(LoginUiState())
     val state: StateFlow<LoginUiState> = _state.asStateFlow()
+    private var usuarioBiometrico: String? = null
+
+    init {
+        settingsRepository?.let { repo ->
+            viewModelScope.launch {
+                usuarioBiometrico = repo.preferencias.first().usuarioBiometrico
+                val usuario = usuarioBiometrico?.let { authRepository.observarUsuario(it).first() }
+                _state.update { it.copy(cuentaBiometrica = usuario?.takeIf { u -> u.activo }?.let { u -> "${Nombres.corto(u.nombre)} · ${u.numControl}" }) }
+            }
+        }
+    }
+
+    /** Huella o rostro confirmados por BiometricPrompt: abre la sesión guardada. */
+    fun entrarConBiometria() = viewModelScope.launch {
+        val id = usuarioBiometrico
+        val usuario = id?.let { authRepository.observarUsuario(it).first() }
+        if (usuario == null || !usuario.activo) {
+            settingsRepository?.biometria(null)
+            _state.update { it.copy(cuentaBiometrica = null, errorGeneral = R.string.bio_err_account) }
+        } else sessionRepository.iniciarSesion(usuario.id)
+    }
+
+    fun errorBiometria() = _state.update { it.copy(errorGeneral = R.string.state_error_generic) }
 
     fun onNumControlChange(value: String) = _state.update {
         it.copy(numControl = value.filter(Char::isDigit).take(LONGITUD_CONTROL), errorControl = null, errorGeneral = null)

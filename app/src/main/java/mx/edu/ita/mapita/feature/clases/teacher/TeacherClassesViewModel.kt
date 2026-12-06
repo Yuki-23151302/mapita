@@ -1,5 +1,8 @@
 package mx.edu.ita.mapita.feature.clases.teacher
 
+import mx.edu.ita.mapita.R
+import mx.edu.ita.mapita.core.ui.Texto
+import mx.edu.ita.mapita.core.ui.texto
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -39,7 +42,7 @@ data class TeacherClassesUiState(
 }
 
 /** Mensajes de confirmación de una sola vez (snackbar). */
-data class AvisoUi(val id: Long = System.nanoTime(), val texto: String)
+data class AvisoUi(val id: Long = System.nanoTime(), val texto: Texto)
 
 class TeacherClassesViewModel(
     private val repository: TeacherRepository,
@@ -79,20 +82,20 @@ class TeacherClassesViewModel(
     fun cambiarEstado(clase: Clase, estado: EstadoClase) = viewModelScope.launch {
         if (clase.estado == estado) return@launch
         repository.cambiarEstado(clase.id, estado)
-        _aviso.value = AvisoUi(texto = "${clase.materia}: ${estado.etiqueta.lowercase()}. Tus alumnos ya lo ven.")
+        _aviso.value = AvisoUi(texto = texto(R.string.teach_class_state, clase.materia, texto(estado.etiqueta)))
     }
 
     fun cambiarSalon(clase: Clase, nuevo: OpcionSalon) = viewModelScope.launch {
         val cambio = repository.cambiarSalon(clase.id, nuevo.salon.id)
         _aviso.value = AvisoUi(
-            texto = if (cambio) "Salón actualizado a ${nuevo.etiqueta}. Se avisó a tus alumnos."
-            else "La clase ya está en ese salón.",
+            texto = if (cambio) texto(R.string.teach_room_updated, nuevo.etiqueta)
+            else texto(R.string.teach_room_same),
         )
     }
 
     fun resolver(justificante: Justificante, aprobar: Boolean) = viewModelScope.launch {
         repository.resolverJustificante(justificante, aprobar)
-        _aviso.value = AvisoUi(texto = if (aprobar) "Justificante aprobado" else "Justificante rechazado")
+        _aviso.value = AvisoUi(texto = texto(if (aprobar) R.string.teach_excuse_approved else R.string.teach_excuse_rejected))
     }
 
     fun avisoMostrado() = _aviso.update { null }

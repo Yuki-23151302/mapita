@@ -1,5 +1,7 @@
 package mx.edu.ita.mapita.core.model
 
+import androidx.annotation.StringRes
+import mx.edu.ita.mapita.R
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -13,11 +15,11 @@ import java.time.LocalTime
 // ───────────────────────────── Usuarios y roles ─────────────────────────────
 
 /** Perfiles del sistema (RBAC, Tabla 7 del protocolo). */
-enum class Rol(val etiqueta: String) {
-    INVITADO("Invitado"),
-    ALUMNO("Alumno"),
-    MAESTRO("Maestro"),
-    ADMINISTRADOR("Administrador"),
+enum class Rol(@param:StringRes val etiqueta: Int) {
+    INVITADO(R.string.rol_invitado),
+    ALUMNO(R.string.rol_alumno),
+    MAESTRO(R.string.rol_maestro),
+    ADMINISTRADOR(R.string.rol_administrador),
 }
 
 data class Usuario(
@@ -50,18 +52,18 @@ fun Rol.tiene(permiso: Permiso): Boolean = when (permiso) {
 // ──────────────────────────────── Campus ────────────────────────────────
 
 /** Categorías de ubicación (menú «Categorías» + contrato GeoJSON). */
-enum class CategoriaUbicacion(val etiqueta: String, val clave: String) {
-    AULAS("Aulas", "aulas"),
-    LABORATORIOS("Laboratorios", "laboratorios"),
-    OFICINAS("Oficinas", "oficinas"),
-    BANOS("Baños", "banos"),
-    CAFETERIA("Cafeterías", "cafeteria"),
-    CARRERAS("Carreras", "carreras"),
-    DEPORTES("Canchas", "deportes"),
-    ESTACIONAMIENTO("Estacionamientos", "estacionamiento"),
-    EXPLANADA("Explanadas", "explanada"),
-    ACCESO("Accesos", "acceso"),
-    SERVICIOS("Servicios", "servicios");
+enum class CategoriaUbicacion(@param:StringRes val etiqueta: Int, val clave: String) {
+    AULAS(R.string.cat_aulas, "aulas"),
+    LABORATORIOS(R.string.cat_laboratorios, "laboratorios"),
+    OFICINAS(R.string.cat_oficinas, "oficinas"),
+    BANOS(R.string.cat_banos, "banos"),
+    CAFETERIA(R.string.cat_cafeteria, "cafeteria"),
+    CARRERAS(R.string.cat_carreras, "carreras"),
+    DEPORTES(R.string.cat_deportes, "deportes"),
+    ESTACIONAMIENTO(R.string.cat_estacionamiento, "estacionamiento"),
+    EXPLANADA(R.string.cat_explanada, "explanada"),
+    ACCESO(R.string.cat_acceso, "acceso"),
+    SERVICIOS(R.string.cat_servicios, "servicios");
 
     companion object {
         fun desdeClave(clave: String?): CategoriaUbicacion =
@@ -94,8 +96,8 @@ data class Salon(
 
 // ──────────────────────────────── Académico ────────────────────────────────
 
-enum class EstadoClase(val etiqueta: String) {
-    PROGRAMADA("Programada"), EN_CURSO("En curso"), FINALIZADA("Finalizada"), CANCELADA("Cancelada"),
+enum class EstadoClase(@param:StringRes val etiqueta: Int) {
+    PROGRAMADA(R.string.clase_estado_programada), EN_CURSO(R.string.clase_estado_en_curso), FINALIZADA(R.string.clase_estado_finalizada), CANCELADA(R.string.clase_estado_cancelada),
 }
 
 data class Clase(
@@ -112,8 +114,8 @@ data class Clase(
     val estado: EstadoClase,
 )
 
-enum class EstadoAsistencia(val etiqueta: String) {
-    PRESENTE("Presente"), AUSENTE("Ausente"), RETARDO("Retardo"), JUSTIFICADO("Justificado"),
+enum class EstadoAsistencia(@param:StringRes val etiqueta: Int) {
+    PRESENTE(R.string.asistencia_presente), AUSENTE(R.string.asistencia_ausente), RETARDO(R.string.asistencia_retardo), JUSTIFICADO(R.string.asistencia_justificado),
 }
 
 data class Asistencia(
@@ -123,11 +125,11 @@ data class Asistencia(
     val estado: EstadoAsistencia,
 )
 
-enum class TipoJustificante(val etiqueta: String) {
-    MEDICO("Médico"), FAMILIAR("Asunto familiar"), ACADEMICO("Actividad académica"), OTRO("Otro"),
+enum class TipoJustificante(@param:StringRes val etiqueta: Int) {
+    MEDICO(R.string.justificante_tipo_medico), FAMILIAR(R.string.justificante_tipo_familiar), ACADEMICO(R.string.justificante_tipo_academico), OTRO(R.string.justificante_tipo_otro),
 }
 
-enum class EstadoSolicitud(val etiqueta: String) { PENDIENTE("Pendiente"), APROBADO("Aprobado"), RECHAZADO("Rechazado") }
+enum class EstadoSolicitud(@param:StringRes val etiqueta: Int) { PENDIENTE(R.string.solicitud_pendiente), APROBADO(R.string.solicitud_aprobado), RECHAZADO(R.string.solicitud_rechazado) }
 
 data class Justificante(
     val id: String,
@@ -155,9 +157,9 @@ data class AvisoCambioSalon(
 
 // ──────────────────────────────── Eventos ────────────────────────────────
 
-enum class CategoriaEvento(val etiqueta: String) {
-    ELECTRONICA("Electrónica"), TIC("TIC"), ADMINISTRACION("Administración"),
-    CULTURAL("Cultural"), DEPORTIVO("Deportivo"), INSTITUCIONAL("Institucional"),
+enum class CategoriaEvento(@param:StringRes val etiqueta: Int) {
+    ELECTRONICA(R.string.solicitud_electronica), TIC(R.string.solicitud_tic), ADMINISTRACION(R.string.solicitud_administracion),
+    CULTURAL(R.string.solicitud_cultural), DEPORTIVO(R.string.solicitud_deportivo), INSTITUCIONAL(R.string.solicitud_institucional),
 }
 
 data class Evento(
@@ -176,18 +178,18 @@ data class Evento(
 // ──────────────────────────────── Reportes ────────────────────────────────
 
 /** Ciclo de vida del ticket (Figura 22). */
-enum class EstadoReporte(val etiqueta: String) {
-    PENDIENTE("Pendiente"),
-    EN_REVISION("En revisión"),
-    EN_REPARACION("En reparación"),
-    RESUELTO("Resuelto"),
-    RECHAZADO("Rechazado"),
+enum class EstadoReporte(@param:StringRes val etiqueta: Int) {
+    PENDIENTE(R.string.reporte_estado_pendiente),
+    EN_REVISION(R.string.reporte_estado_en_revision),
+    EN_REPARACION(R.string.reporte_estado_en_reparacion),
+    RESUELTO(R.string.reporte_estado_resuelto),
+    RECHAZADO(R.string.reporte_estado_rechazado),
 }
 
-enum class TipoIncidencia(val etiqueta: String) {
-    ELECTRICA("Eléctrica"), CLIMA("Aire acondicionado"), ILUMINACION("Iluminación"),
-    MOBILIARIO("Mobiliario"), EQUIPO_COMPUTO("Equipo de cómputo"), PROYECTOR("Proyector / pantalla"),
-    SANITARIOS("Sanitarios"), LIMPIEZA("Limpieza"), OTRO("Otro"),
+enum class TipoIncidencia(@param:StringRes val etiqueta: Int) {
+    ELECTRICA(R.string.incidencia_electrica), CLIMA(R.string.incidencia_clima), ILUMINACION(R.string.incidencia_iluminacion),
+    MOBILIARIO(R.string.incidencia_mobiliario), EQUIPO_COMPUTO(R.string.incidencia_equipo_computo), PROYECTOR(R.string.incidencia_proyector),
+    SANITARIOS(R.string.incidencia_sanitarios), LIMPIEZA(R.string.incidencia_limpieza), OTRO(R.string.incidencia_otro),
 }
 
 data class SeguimientoReporte(val estado: EstadoReporte, val fecha: LocalDateTime, val nota: String?)

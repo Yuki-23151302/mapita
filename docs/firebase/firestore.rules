@@ -1,16 +1,146 @@
 rules_version = '2';
-// Reglas de Firestore para mapITA (pegar en Firebase › Firestore › Reglas).
-// La app entra con sesión anónima; cualquiera con sesión puede CREAR un reporte,
-// pero nadie puede leer ni modificar los de otros desde la app.
+// Reglas de Cloud Firestore para mapITA con Firebase Authentication
+// (pegar en Firebase › Firestore Database › Reglas › Publicar).
+//
+// Quién es quién: la app inicia sesión en Firebase Auth con el correo institucional
+// l<número de control>@aguascalientes.tecnm.mx. El rol se deduce de ese correo verificado por
+// Firebase (no de un dato que mande el teléfono, que se podría falsificar):
+//   administrador  l99000001@…
+//   maestros       l90010001@ … l90010007@…
+//   alumnos        cualquier otra cuenta con correo
+//   invitado       sesión anónima (sin correo): solo lee la cartelera.
+//
+//   eventos/{id}               leen todos los que tengan sesión; solo el administrador escribe.
+//   reportes/{id}              el autor crea el suyo y lo lee; el administrador lee todos y
+//                              cambia el estado (con nota). Nadie los borra desde la app.
+//   valoraciones/{uid}         cada cuenta solo su propia valoración.
+//   clases/{claseId}           estado y salón que publica el maestro; los leen sus alumnos.
+//   asistencias/{id}           el maestro escribe la lista; el alumno solo crea la suya, con
+//                              internet, con el código vigente y si queda cupo; cada alumno lee
+//                              únicamente sus registros.
+//   sesiones_lista/{id}        códigos del pase de lista (vigencia 10 min y cupo que fija el
+//                              maestro); el código va en el id, así que solo se puede leer el
+//                              documento si se conoce el código.
+//   mapa/campus                GeoJSON del mapa 3D: lo leen todas las sesiones (también el
+//                              invitado anónimo); solo el administrador lo publica.
 service cloud.firestore {
   match /databases/{database}/documents {
+
+    function conSesion() { return request.auth != null; }
+    function correo() { return request.auth.token.get('email', ''); }
+    function esAdmin() { return conSesion() && correo() == 'l99000001@aguascalientes.tecnm.mx'; }
+    function esDocente() { return conSesion() && correo().matches('l9001000[1-7]@aguascalientes[.]tecnm[.]mx'); }
+    function esPersonal() { return esAdmin() || esDocente(); }
+    function conCorreo() { return conSesion() && correo().matches('l[0-9]{8}@aguascalientes[.]tecnm[.]mx'); }
+
+    function texto(v, min, max) { return v is string && v.size() >= min && v.size() <= max; }
+    function estadoReporte(v) { return v in ['PENDIENTE', 'EN_REVISION', 'EN_REPARACION', 'RESUELTO', 'RECHAZADO']; }
+    function estadoAsistencia(v) { return v in ['PRESENTE', 'AUSENTE', 'RETARDO', 'JUSTIFICADO']; }
+
+    match /eventos/{eventoId} {
+      allow read: if conSesion();
+      allow create, update: if esAdmin()
+        && request.resource.data.id == eventoId
+        && texto(request.resource.data.titulo, 5, 120)
+        && texto(request.resource.data.categoria, 2, 40)
+        && texto(request.resource.data.tipo, 1, 60)
+        && texto(request.resource.data.descripcion, 10, 500)
+        && texto(request.resource.data.edificioId, 1, 20)
+        && texto(request.resource.data.inicio, 16, 30)
+        && texto(request.resource.data.fin, 16, 30);
+      allow delete: if esAdmin();
+    }
+
     match /reportes/{reporteId} {
-      allow create, update: if request.auth != null
-        && request.resource.data.descripcion is string
-        && request.resource.data.descripcion.size() >= 10
-        && request.resource.data.descripcion.size() <= 500
-        && request.resource.data.fotos.size() <= 5;
-      allow read, delete: if false;
+      allow read: if esAdmin() || (conCorreo() && resource.data.autorCorreo == correo());
+      allow create: if conCorreo()
+        && request.resource.data.id == reporteId
+        && request.resource.data.autorCorreo == correo()
+        && texto(request.resource.data.descripcion, 10, 500)
+        && request.resource.data.fotosEnTelefono is int
+        && request.resource.data.fotosEnTelefono >= 0
+        && request.resource.data.fotosEnTelefono <= 5
+        && estadoReporte(request.resource.data.estado);
+      // Seguimiento: solo el administrador cambia el estado; el contenido no se toca.
+      allow update: if esAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['estado', 'actualizadoEn', 'nota'])
+        && estadoReporte(request.resource.data.estado);
+      allow delete: if false;
+    }
+
+    match /valoraciones/{uid} {
+      allow read, delete: if conSesion() && request.auth.uid == uid;
+      allow create, update: if conSesion() && request.auth.uid == uid
+        && request.resource.data.estrellas is int
+        && request.resource.data.estrellas >= 1
+        && request.resource.data.estrellas <= 5
+        && texto(request.resource.data.get('comentario', ''), 0, 500)
+        && request.resource.data.idioma in ['es-MX', 'en', 'fr'];
+    }
+
+    match /clases/{claseId} {
+      allow read: if conSesion();
+      allow write: if esPersonal()
+        && request.resource.data.claseId == claseId
+        && request.resource.data.estado in ['PROGRAMADA', 'EN_CURSO', 'FINALIZADA', 'CANCELADA']
+        && texto(request.resource.data.salonId, 1, 40);
+    }
+
+    match /sesiones_lista/{sesionId} {
+      // get (no list): solo quien ya tiene el código puede armar el id y comprobarlo.
+      allow get: if conSesion();
+      allow list: if esPersonal();
+      allow create: if esDocente()
+        && sesionId == request.resource.data.claseId + '_' + request.resource.data.fecha + '_' + request.resource.data.codigo
+        && request.resource.data.expiraMs is int
+        && request.resource.data.cupo is int && request.resource.data.cupo >= 1 && request.resource.data.cupo <= 200
+        && request.resource.data.usados == 0;
+      // El maestro solo puede cerrar el código (adelantar el vencimiento).
+      allow update: if esDocente()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['expiraMs'])
+        && request.resource.data.expiraMs <= resource.data.expiraMs;
+      // El alumno descuenta exactamente un lugar, con el código vigente y con cupo, y solo si en la
+      // misma transacción crea SU asistencia (la que indica `ultimo`).
+      allow update: if conCorreo() && !esPersonal()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['usados', 'ultimo'])
+        && request.resource.data.usados == resource.data.usados + 1
+        && request.resource.data.usados <= resource.data.cupo
+        && request.time.toMillis() < resource.data.expiraMs
+        && !exists(/databases/$(database)/documents/asistencias/$(request.resource.data.ultimo))
+        && getAfter(/databases/$(database)/documents/asistencias/$(request.resource.data.ultimo)).data.alumnoCorreo == correo();
+      allow delete: if esDocente();
+    }
+
+    match /mapa/{mapaId} {
+      allow read: if conSesion();
+      // Un solo documento (`campus`), con versión creciente y por debajo del límite de 1 MiB.
+      allow create, update: if esAdmin()
+        && mapaId == 'campus'
+        && texto(request.resource.data.geojson, 30, 900000)
+        && request.resource.data.version is int
+        && (resource == null || request.resource.data.version > resource.data.version);
+      allow delete: if false;
+    }
+
+    match /asistencias/{asistenciaId} {
+      function sesionQr() {
+        return /databases/$(database)/documents/sesiones_lista/$(request.resource.data.claseId + '_' + request.resource.data.fecha + '_' + request.resource.data.codigo);
+      }
+      // `resource == null`: el alumno puede comprobar que aún no tiene registro (dentro de la transacción).
+      allow read: if esPersonal() || (conCorreo() && (resource == null || resource.data.alumnoCorreo == correo()));
+      // Maestro: pase de lista manual (incluye a quien llegó tarde) y justificantes aprobados.
+      allow write: if esDocente() && estadoAsistencia(request.resource.data.estado);
+      // Alumno: solo su registro, solo con internet y en la misma transacción que descuenta el cupo.
+      // Sin margen: si el código venció o se llenó el cupo, el maestro lo registra a mano.
+      allow create: if conCorreo() && !esPersonal()
+        && request.resource.data.alumnoCorreo == correo()
+        && correo() == 'l' + request.resource.data.alumnoControl + '@aguascalientes.tecnm.mx'
+        && request.resource.data.via == 'QR'
+        && request.resource.data.estado in ['PRESENTE', 'RETARDO']
+        && asistenciaId == request.resource.data.claseId + '_' + request.resource.data.fecha + '_' + request.resource.data.alumnoId
+        && request.time.toMillis() < get(sesionQr()).data.expiraMs
+        && getAfter(sesionQr()).data.usados == get(sesionQr()).data.usados + 1
+        && getAfter(sesionQr()).data.ultimo == asistenciaId;
     }
   }
 }

@@ -13,6 +13,9 @@ import kotlinx.serialization.Serializable
 @Serializable data object LoginRoute
 @Serializable data object RecuperarRoute
 @Serializable data class RecuperarConfirmacionRoute(val correo: String)
+@Serializable data object RegistroRoute
+/** Términos y privacidad; `pestana`: 0 términos, 1 privacidad, 2 licencia, 3 ayuda. */
+@Serializable data class LegalRoute(val pestana: Int = 0)
 
 // ── Secciones de la barra inferior (nivel 1) ──
 @Serializable data object InicioRoute
@@ -40,9 +43,14 @@ import kotlinx.serialization.Serializable
 @Serializable data class EventoFormRoute(val eventoId: String? = null)
 @Serializable data object MapaAdminRoute
 
-// ── Perfil ──
+// ── Perfil y menú lateral ──
 @Serializable data object AjustesRoute
 @Serializable data object AyudaRoute
+@Serializable data object ContactoRoute
+@Serializable data object ValorarRoute
+@Serializable data object EstadisticasRoute
+/** Placeholder del mapa 2.5D mientras llega el GeoJSON del campus. */
+@Serializable data object MapaRoute
 
 /** Buscador de clases, salones y edificios (nivel 2). */
 @Serializable data object BusquedaRoute

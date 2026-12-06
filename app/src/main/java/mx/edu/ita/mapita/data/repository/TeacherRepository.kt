@@ -1,5 +1,9 @@
 package mx.edu.ita.mapita.data.repository
 
+import mx.edu.ita.mapita.data.remote.firestore.AsistenciaDto
+import mx.edu.ita.mapita.data.remote.firestore.ClaseNubeDto
+import mx.edu.ita.mapita.data.remote.firestore.SesionListaDto
+import java.time.Instant
 import androidx.room.withTransaction
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -22,7 +26,11 @@ import java.time.LocalDateTime
 data class RegistroAlumno(val alumno: Usuario, val estado: EstadoAsistencia?)
 
 /** Funciones del docente (RF-09): estado de clases, pase de lista, salón y justificantes. */
-class TeacherRepository(private val db: MapitaDatabase) {
+class TeacherRepository(
+    private val db: MapitaDatabase,
+    private val nube: NubeAcademica? = null,
+    private val hayConexion: () -> Boolean = { false },
+) {
     private val dao = db.academicoDao()
 
     fun clasesDeDocente(docenteId: String): Flow<List<Clase>> =
@@ -30,7 +38,43 @@ class TeacherRepository(private val db: MapitaDatabase) {
 
     fun clase(claseId: String): Flow<Clase?> = dao.clase(claseId).map { it?.toModel() }
 
-    suspend fun cambiarEstado(claseId: String, estado: EstadoClase) = dao.cambiarEstado(claseId, estado)
+    suspend fun cambiarEstado(claseId: String, estado: EstadoClase) {
+        dao.cambiarEstado(claseId, estado)
+        publicarClase(claseId)
+    }
+
+    /** Publica estado y salón vigentes en `clases/{id}` (los alumnos lo reciben en tiempo real). */
+    private suspend fun publicarClase(claseId: String, salonAnterior: String? = null) {
+        val n = nube ?: return
+        val c = dao.clase(claseId).first() ?: return
+        n.publicarClase(
+            ClaseNubeDto(
+                claseId = c.id, docenteId = c.docenteId, materia = c.materia, estado = c.estado.name,
+                salonId = c.salonId, salonAnterior = salonAnterior, actualizadoEn = LocalDateTime.now().toString(),
+            ),
+        )
+    }
+
+    /**
+     * Genera el código del pase de lista y lo publica en `sesiones_lista`. Deja de funcionar a los
+     * [PaseDeListaQr.VIGENCIA_MIN] minutos o cuando [cupo] alumnos ya se registraron con él.
+     * Devuelve null sin conexión: sin la nube no se puede llevar la cuenta del cupo.
+     */
+    suspend fun generarCodigoLista(claseId: String, cupo: Int, fecha: LocalDate = LocalDate.now()): CodigoLista? {
+        val n = nube ?: return null
+        if (!hayConexion() || cupo < 1) return null
+        val docenteId = dao.claseEntidad(claseId)?.docenteId.orEmpty()
+        val codigo = CodigoLista(claseId, fecha, PaseDeListaQr.nuevoCodigo(), Instant.now().plusSeconds(PaseDeListaQr.VIGENCIA_MIN * 60), cupo)
+        val dto = SesionListaDto(claseId, docenteId, fecha.toString(), codigo.codigo, codigo.expira.toString(), codigo.expira.toEpochMilli(), cupo = cupo)
+        return codigo.takeIf { n.abrirSesionLista(dto) }
+    }
+
+    /** El código deja de funcionar de inmediato (el maestro cerró el QR). */
+    fun cerrarCodigoLista(codigo: CodigoLista) = nube?.cerrarSesionLista(codigo.claseId, codigo.fecha, codigo.codigo)
+
+    /** Cuántos alumnos ya escanearon [codigo] (tiempo real). */
+    fun usosDeCodigo(codigo: CodigoLista): Flow<Int> =
+        nube?.observarSesionLista(codigo.claseId, codigo.fecha, codigo.codigo)?.map { it?.usados ?: 0 } ?: kotlinx.coroutines.flow.flowOf(0)
 
     /** Lista del grupo con lo ya registrado para [fecha]. */
     fun listaDelDia(claseId: String, fecha: LocalDate): Flow<List<RegistroAlumno>> =
@@ -45,6 +89,12 @@ class TeacherRepository(private val db: MapitaDatabase) {
             estados.forEach { (alumnoId, estado) ->
                 dao.registrarAsistencia(AsistenciaEntity(claseId = claseId, alumnoId = alumnoId, fecha = fecha, estado = estado))
             }
+        }
+        // En la nube: cada alumno ve su asistencia y sus estadísticas en su propio teléfono.
+        val docenteId = dao.claseEntidad(claseId)?.docenteId.orEmpty()
+        val ahora = LocalDateTime.now().toString()
+        estados.forEach { (alumnoId, estado) ->
+            nube?.publicarAsistencia(AsistenciaDto(claseId, docenteId, alumnoId, fecha.toString(), estado.name, via = "LISTA", registradoEn = ahora, alumnoCorreo = dao.correoDe(alumnoId), alumnoControl = dao.controlDe(alumnoId)))
         }
     }
 
@@ -67,6 +117,7 @@ class TeacherRepository(private val db: MapitaDatabase) {
                 ),
             )
         }
+        publicarClase(claseId, salonAnterior = "${clase.edificioNombre} · ${clase.salonNombre}")
         return true
     }
 
@@ -87,6 +138,16 @@ class TeacherRepository(private val db: MapitaDatabase) {
                     AsistenciaEntity(claseId = claseId, alumnoId = justificante.alumnoId, fecha = justificante.fechaFalta, estado = EstadoAsistencia.JUSTIFICADO),
                 )
             }
+        }
+        val claseId = justificante.claseId
+        if (aprobar && claseId != null) {
+            nube?.publicarAsistencia(
+                AsistenciaDto(
+                    claseId, dao.claseEntidad(claseId)?.docenteId.orEmpty(), justificante.alumnoId, justificante.fechaFalta.toString(),
+                    EstadoAsistencia.JUSTIFICADO.name, via = "LISTA", registradoEn = LocalDateTime.now().toString(),
+                    alumnoCorreo = dao.correoDe(justificante.alumnoId), alumnoControl = dao.controlDe(justificante.alumnoId),
+                ),
+            )
         }
     }
 }

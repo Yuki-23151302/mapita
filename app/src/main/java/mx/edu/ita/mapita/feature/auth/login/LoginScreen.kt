@@ -30,7 +30,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.activity.compose.LocalActivity
+import androidx.compose.material.icons.outlined.Fingerprint
+import androidx.compose.material.icons.outlined.PersonAdd
 import androidx.compose.runtime.Composable
+import androidx.fragment.app.FragmentActivity
+import mx.edu.ita.mapita.core.security.Biometria
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -62,10 +67,18 @@ import mx.edu.ita.mapita.core.ui.mapitaViewModel
 
 /** Pantalla con estado (conectada al ViewModel). */
 @Composable
-fun LoginScreen(onForgotPassword: () -> Unit) {
-    val vm = mapitaViewModel { c, _ -> LoginViewModel(c.authRepository, c.sessionRepository) }
+fun LoginScreen(onForgotPassword: () -> Unit, onRegister: () -> Unit = {}) {
+    val vm = mapitaViewModel { c, _ -> LoginViewModel(c.authRepository, c.sessionRepository, c.settingsRepository) }
     val state by vm.state.collectAsStateWithLifecycle()
+    val activity = LocalActivity.current as? FragmentActivity
+    val titulo = stringResource(R.string.bio_prompt_login_title)
+    val subtitulo = stringResource(R.string.bio_prompt_subtitle)
+    val cancelar = stringResource(R.string.bio_prompt_cancel)
     LoginContent(
+        onRegister = onRegister,
+        onBiometric = if (activity != null && state.cuentaBiometrica != null) {
+            { Biometria.autenticar(activity, titulo, subtitulo, cancelar, onExito = vm::entrarConBiometria, onError = { vm.errorBiometria() }) }
+        } else null,
         state = state,
         onNumControlChange = vm::onNumControlChange,
         onPasswordChange = vm::onPasswordChange,
@@ -88,6 +101,8 @@ fun LoginContent(
     onSubmit: () -> Unit,
     onGuest: () -> Unit,
     onForgotPassword: () -> Unit,
+    onRegister: () -> Unit = {},
+    onBiometric: (() -> Unit)? = null,
 ) {
     SystemBarsAppearance(darkBackground = true)
     val focus = LocalFocusManager.current
@@ -113,10 +128,10 @@ fun LoginContent(
                 Text(
                     stringResource(R.string.login_title),
                     style = MaterialTheme.typography.headlineLarge,
-                    color = scheme.onPrimary,
+                    color = MapitaTheme.colors.onBrand,
                     modifier = Modifier.semantics { heading() },
                 )
-                Text(stringResource(R.string.login_subtitle), style = MaterialTheme.typography.bodyMedium, color = scheme.onPrimary.copy(alpha = 0.85f))
+                Text(stringResource(R.string.login_subtitle), style = MaterialTheme.typography.bodyMedium, color = MapitaTheme.colors.onBrand.copy(alpha = 0.85f))
             }
         }
         MapitaOfflineBanner(visible = !LocalEnLinea.current)
@@ -166,6 +181,28 @@ fun LoginContent(
                 onClick = { focus.clearFocus(); onSubmit() },
                 enabled = state.puedeEnviar || state.cargando,
                 loading = state.cargando,
+            )
+            if (onBiometric != null && state.cuentaBiometrica != null) {
+                MapitaButton(
+                    text = stringResource(R.string.bio_login),
+                    onClick = onBiometric,
+                    style = MapitaButtonStyle.Secondary,
+                    leadingIcon = Icons.Outlined.Fingerprint,
+                    enabled = !state.cargando,
+                )
+                Text(
+                    stringResource(R.string.bio_login_as, state.cuentaBiometrica),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MapitaTheme.colors.textSecondary,
+                    modifier = Modifier.align(Alignment.CenterHorizontally),
+                )
+            }
+            MapitaTextButton(
+                text = stringResource(R.string.login_register),
+                onClick = onRegister,
+                enabled = !state.cargando,
+                leadingIcon = Icons.Outlined.PersonAdd,
+                modifier = Modifier.align(Alignment.CenterHorizontally),
             )
 
             Row(

@@ -1,5 +1,8 @@
 package mx.edu.ita.mapita.feature.clases.student
 
+import mx.edu.ita.mapita.R
+import mx.edu.ita.mapita.core.ui.Texto
+import mx.edu.ita.mapita.core.ui.texto
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -25,9 +28,9 @@ data class ExcuseFormState(
     val materia: MateriaOpcion? = null,
     val descripcion: String = "",
     val fotos: List<String> = emptyList(),
-    val errorFecha: String? = null,
-    val errorTipo: String? = null,
-    val errorDescripcion: String? = null,
+    val errorFecha: Texto? = null,
+    val errorTipo: Texto? = null,
+    val errorDescripcion: Texto? = null,
     val procesandoFotos: Boolean = false,
     val enviando: Boolean = false,
     val enviado: Boolean = false,
@@ -46,7 +49,7 @@ class ExcuseFormViewModel(
 
     val materias: StateFlow<List<MateriaOpcion>> = repository.clasesDeAlumno(alumnoId)
         .map { clases ->
-            listOf(MateriaOpcion(null, "Todas las clases del día")) +
+            listOf(MateriaOpcion(null, "")) +
                 clases.groupBy { it.materia }.map { (nombre, l) -> MateriaOpcion(l.first().id, nombre) }.sortedBy { it.nombre }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
@@ -74,11 +77,11 @@ class ExcuseFormViewModel(
     fun enviar() {
         val s = _state.value
         if (s.enviando) return
-        val errorFecha = if (s.fecha == null) "Elige la fecha de la falta" else null
-        val errorTipo = if (s.tipo == null) "Elige el tipo de justificante" else null
+        val errorFecha = if (s.fecha == null) texto(R.string.exc_err_date) else null
+        val errorTipo = if (s.tipo == null) texto(R.string.exc_err_type) else null
         val errorDesc = when {
-            s.descripcion.isBlank() -> "Describe el motivo de tu falta"
-            s.descripcion.trim().length < MIN_DESCRIPCION -> "Agrega más detalle (mínimo $MIN_DESCRIPCION caracteres)"
+            s.descripcion.isBlank() -> texto(R.string.exc_err_reason)
+            s.descripcion.trim().length < MIN_DESCRIPCION -> texto(R.string.exc_err_short, MIN_DESCRIPCION)
             else -> null
         }
         if (errorFecha != null || errorTipo != null || errorDesc != null) {

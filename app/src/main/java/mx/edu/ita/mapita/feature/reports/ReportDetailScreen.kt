@@ -1,5 +1,9 @@
 package mx.edu.ita.mapita.feature.reports
 
+import androidx.compose.ui.res.stringResource
+import mx.edu.ita.mapita.R
+import mx.edu.ita.mapita.core.ui.Texto
+import mx.edu.ita.mapita.core.ui.texto
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -83,24 +87,25 @@ class ReportDetailViewModel(private val repository: ReportRepository, private va
         .map { it?.let { r -> Result.success(r) } ?: Result.failure(NoSuchElementException()) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    private val _aviso = MutableStateFlow<String?>(null)
-    val aviso: StateFlow<String?> = _aviso.asStateFlow()
+    private val _aviso = MutableStateFlow<Texto?>(null)
+    val aviso: StateFlow<Texto?> = _aviso.asStateFlow()
 
     fun cambiarEstado(estado: EstadoReporte, nota: String?) = viewModelScope.launch {
         repository.cambiarEstado(id, estado, nota)
-        _aviso.value = "Estado actualizado a «${estado.etiqueta}». Quedó en el seguimiento."
+        _aviso.value = texto(R.string.repd_state_updated, texto(estado.etiqueta))
     }
 
     fun avisoMostrado() { _aviso.value = null }
 }
 
 /** Texto e ícono de cada acción del administrador. */
+@Composable
 private fun EstadoReporte.accion(): Pair<String, ImageVector> = when (this) {
-    EstadoReporte.EN_REVISION -> "Aceptar y revisar" to Icons.AutoMirrored.Outlined.FactCheck
-    EstadoReporte.EN_REPARACION -> "Pasar a reparación" to Icons.Outlined.Construction
-    EstadoReporte.RESUELTO -> "Marcar como resuelto" to Icons.Outlined.TaskAlt
-    EstadoReporte.RECHAZADO -> "Rechazar" to Icons.Outlined.Block
-    EstadoReporte.PENDIENTE -> "Pendiente" to Icons.AutoMirrored.Outlined.FactCheck
+    EstadoReporte.EN_REVISION -> stringResource(R.string.repd_accept) to Icons.AutoMirrored.Outlined.FactCheck
+    EstadoReporte.EN_REPARACION -> stringResource(R.string.repd_to_repair) to Icons.Outlined.Construction
+    EstadoReporte.RESUELTO -> stringResource(R.string.repd_resolve) to Icons.Outlined.TaskAlt
+    EstadoReporte.RECHAZADO -> stringResource(R.string.repd_reject) to Icons.Outlined.Block
+    EstadoReporte.PENDIENTE -> stringResource(R.string.repd_pending) to Icons.AutoMirrored.Outlined.FactCheck
 }
 
 /**
@@ -121,17 +126,18 @@ fun ReportDetailScreen(
     val snackbar = remember { SnackbarHostState() }
     var accion by remember { mutableStateOf<EstadoReporte?>(null) }
 
-    LaunchedEffect(aviso) { aviso?.let { snackbar.showSnackbar(it); vm.avisoMostrado() } }
+    val avisoTexto = aviso?.resolver()
+    LaunchedEffect(avisoTexto) { avisoTexto?.let { snackbar.showSnackbar(it); vm.avisoMostrado() } }
 
-    MapitaScreen(title = "Detalle del reporte", onBack = onBack, snackbarHostState = snackbar, contentWindowInsets = WindowInsets.statusBars) {
+    MapitaScreen(title = stringResource(R.string.repd_title), onBack = onBack, snackbarHostState = snackbar, contentWindowInsets = WindowInsets.statusBars) {
         val r = resultado
         when {
             r == null -> MapitaLoadingState()
             r.isFailure -> MapitaEmptyState(
                 icon = Icons.AutoMirrored.Outlined.FactCheck,
-                title = "No encontramos este reporte",
-                message = "Es posible que haya sido eliminado.",
-                actionLabel = "Volver a Reportes",
+                title = stringResource(R.string.repd_not_found),
+                message = stringResource(R.string.repd_not_found_body),
+                actionLabel = stringResource(R.string.rep_back_to_list),
                 onAction = onBack,
             )
             else -> DetailContent(r.getOrThrow(), esAdministrador, onVerUbicacion, onAccion = { accion = it })
@@ -144,13 +150,13 @@ fun ReportDetailScreen(
         MapitaDialog(
             icon = icono,
             iconTint = if (estado == EstadoReporte.RECHAZADO) MapitaTheme.colors.danger else MaterialTheme.colorScheme.primary,
-            title = "$texto?".replaceFirstChar { "¿$it" },
-            message = "El autor verá el nuevo estado «${estado.etiqueta}» en su seguimiento.",
+            title = stringResource(R.string.repd_confirm_title, texto),
+            message = stringResource(R.string.repd_confirm_body, stringResource(estado.etiqueta)),
             body = {
                 MapitaTextField(
                     value = nota,
                     onValueChange = { nota = it },
-                    label = if (estado == EstadoReporte.RECHAZADO) "Motivo (recomendado)" else "Nota para el seguimiento (opcional)",
+                    label = stringResource(if (estado == EstadoReporte.RECHAZADO) R.string.repd_reason else R.string.repd_note),
                     singleLine = false,
                     minLines = 2,
                     maxLength = 200,
@@ -159,7 +165,7 @@ fun ReportDetailScreen(
             confirmLabel = texto,
             confirmStyle = if (estado == EstadoReporte.RECHAZADO) MapitaButtonStyle.Danger else MapitaButtonStyle.Primary,
             onConfirm = { vm.cambiarEstado(estado, nota); accion = null },
-            dismissLabel = "Cancelar",
+            dismissLabel = stringResource(R.string.action_cancel),
             onDismiss = { accion = null },
         )
     }
@@ -180,15 +186,15 @@ private fun DetailContent(
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
                 ReportThumbnail(r, size = 56)
                 Column(Modifier.weight(1f)) {
-                    Text(r.tipo.etiqueta, style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.semantics { heading() })
-                    Text("Folio ${r.id.uppercase()}", style = MaterialTheme.typography.bodySmall, color = MapitaTheme.colors.textSecondary)
+                    Text(stringResource(r.tipo.etiqueta), style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.semantics { heading() })
+                    Text(stringResource(R.string.repd_folio, r.id.uppercase()), style = MaterialTheme.typography.bodySmall, color = MapitaTheme.colors.textSecondary)
                 }
-                MapitaStatusBadge(r.estado.etiqueta, r.estado.tono)
+                MapitaStatusBadge(stringResource(r.estado.etiqueta), r.estado.tono)
             }
             if (!r.sincronizado) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                     Icon(Icons.Outlined.CloudUpload, contentDescription = null, tint = MapitaTheme.colors.textSecondary)
-                    Text("Guardado en tu teléfono; se enviará al servidor cuando haya conexión.", style = MaterialTheme.typography.bodySmall, color = MapitaTheme.colors.textSecondary)
+                    Text(stringResource(R.string.repd_saved_local), style = MaterialTheme.typography.bodySmall, color = MapitaTheme.colors.textSecondary)
                 }
             }
 
@@ -197,7 +203,7 @@ private fun DetailContent(
                     items(r.fotos) { foto ->
                         AsyncImage(
                             model = File(foto),
-                            contentDescription = "Fotografía de la falla",
+                            contentDescription = stringResource(R.string.repd_photo_cd),
                             contentScale = ContentScale.Crop,
                             modifier = Modifier.size(width = 200.dp, height = 150.dp).clip(MaterialTheme.shapes.medium),
                         )
@@ -206,7 +212,7 @@ private fun DetailContent(
             }
 
             MapitaCard {
-                Text("Reportado por ${r.autorNombre}", style = MaterialTheme.typography.labelLarge)
+                Text(stringResource(R.string.repd_reported_by, r.autorNombre), style = MaterialTheme.typography.labelLarge)
                 Text(Formatos.fechaHora(r.creadoEn), style = MaterialTheme.typography.bodySmall, color = MapitaTheme.colors.textSecondary)
                 Text(r.descripcion, style = MaterialTheme.typography.bodyLarge)
             }
@@ -215,20 +221,20 @@ private fun DetailContent(
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
                     Icon(Icons.Outlined.Place, contentDescription = null, tint = MapitaTheme.colors.gold)
                     Column(Modifier.weight(1f)) {
-                        Text("Ubicación de la falla", style = MaterialTheme.typography.labelMedium, color = MapitaTheme.colors.textSecondary)
+                        Text(stringResource(R.string.repd_location), style = MaterialTheme.typography.labelMedium, color = MapitaTheme.colors.textSecondary)
                         Text("${r.edificioNombre} · ${Formatos.piso(r.piso)} · ${r.area}", style = MaterialTheme.typography.bodyLarge)
                     }
-                    Text("Ver", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                    Text(stringResource(R.string.action_view), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
                 }
             }
 
-            MapitaSectionHeader("Seguimiento")
+            MapitaSectionHeader(stringResource(R.string.repd_tracking))
             Timeline(r)
 
             if (esAdministrador) {
                 val siguientes = ReportRepository.siguientesEstados(r.estado)
                 if (siguientes.isNotEmpty()) {
-                    MapitaSectionHeader("Atender reporte")
+                    MapitaSectionHeader(stringResource(R.string.repd_attend))
                     siguientes.forEach { estado ->
                         val (texto, icono) = estado.accion()
                         MapitaButton(
@@ -273,14 +279,14 @@ private fun Timeline(r: Reporte) {
                 }
                 Column(Modifier.weight(1f)) {
                     Text(
-                        if (estado == EstadoReporte.PENDIENTE) "Reporte creado" else estado.etiqueta,
+                        stringResource(if (estado == EstadoReporte.PENDIENTE) R.string.repd_created else estado.etiqueta),
                         style = MaterialTheme.typography.titleSmall,
                         color = if (alcanzado) MaterialTheme.colorScheme.onSurface else MapitaTheme.colors.textSecondary,
                     )
                     // Una etapa sin registro pero con etapas posteriores alcanzadas se omitió.
                     val omitida = paso == null && ciclo.drop(i + 1).any { porEstado[it] != null }
                     Text(
-                        paso?.let { Formatos.fechaHora(it.fecha) } ?: if (omitida) "No fue necesaria" else "Pendiente",
+                        paso?.let { Formatos.fechaHora(it.fecha) } ?: stringResource(if (omitida) R.string.repd_not_needed else R.string.repd_pending),
                         style = MaterialTheme.typography.bodySmall,
                         color = MapitaTheme.colors.textSecondary,
                     )

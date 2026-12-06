@@ -1,5 +1,7 @@
 package mx.edu.ita.mapita.core.designsystem.component
 
+import androidx.compose.ui.res.stringResource
+import mx.edu.ita.mapita.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
@@ -76,7 +78,7 @@ fun MapitaPermissionDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
     icon: ImageVector = Icons.Outlined.LocationOff,
-    dismissLabel: String = "Ahora no",
+    dismissLabel: String = stringResource(R.string.action_not_now),
 ) = MapitaDialog(
     title = title,
     message = rationale,

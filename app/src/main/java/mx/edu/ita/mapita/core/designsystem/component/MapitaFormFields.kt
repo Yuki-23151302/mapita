@@ -1,5 +1,7 @@
 package mx.edu.ita.mapita.core.designsystem.component
 
+import androidx.compose.ui.res.stringResource
+import mx.edu.ita.mapita.R
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -94,9 +96,9 @@ fun <T> MapitaDropdownField(
     options: List<T>,
     selected: T?,
     onSelect: (T) -> Unit,
-    optionLabel: (T) -> String,
+    optionLabel: @Composable (T) -> String,
     modifier: Modifier = Modifier,
-    placeholder: String = "Selecciona una opción",
+    placeholder: String = stringResource(R.string.field_select_option),
     errorMessage: String? = null,
     enabled: Boolean = true,
 ) {
@@ -107,7 +109,7 @@ fun <T> MapitaDropdownField(
         modifier = modifier.fillMaxWidth(),
     ) {
         OutlinedTextField(
-            value = selected?.let(optionLabel).orEmpty(),
+            value = if (selected != null) optionLabel(selected) else "",
             onValueChange = {},
             readOnly = true,
             enabled = enabled,
@@ -151,6 +153,7 @@ fun MapitaDateField(
     minDate: LocalDate = LocalDate.now().minusDays(30),
 ) {
     var open by rememberSaveable { mutableStateOf(false) }
+    val sinElegir = stringResource(R.string.field_not_chosen)
     val texto = value?.let(Formatos::fechaLarga).orEmpty()
     Box(modifier.fillMaxWidth()) {
         OutlinedTextField(
@@ -158,7 +161,7 @@ fun MapitaDateField(
             onValueChange = {},
             readOnly = true,
             label = { Text(label) },
-            placeholder = { Text("Elige una fecha") },
+            placeholder = { Text(stringResource(R.string.field_pick_date)) },
             trailingIcon = { Icon(Icons.Outlined.CalendarMonth, contentDescription = null) },
             isError = errorMessage != null,
             supportingText = errorMessage?.let { { Text(it) } },
@@ -175,7 +178,7 @@ fun MapitaDateField(
                 .padding(top = 8.dp, bottom = if (errorMessage != null) 24.dp else 0.dp)
                 .semantics {
                     role = Role.Button
-                    contentDescription = "$label: ${texto.ifEmpty { "sin elegir" }}"
+                    contentDescription = "$label: ${texto.ifEmpty { sinElegir }}"
                 },
         ) {}
     }
@@ -221,9 +224,9 @@ private fun SpanishDatePickerDialog(
                         onClose()
                     },
                     enabled = state.selectedDateMillis != null,
-                ) { Text("Aceptar") }
+                ) { Text(stringResource(R.string.action_accept)) }
             },
-            dismissButton = { TextButton(onClick = onClose) { Text("Cancelar") } },
+            dismissButton = { TextButton(onClick = onClose) { Text(stringResource(R.string.action_cancel)) } },
         ) {
             DatePicker(
                 state = state,
@@ -231,7 +234,7 @@ private fun SpanishDatePickerDialog(
                 headline = {
                     val elegido = state.selectedDateMillis?.let { Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate() }
                     Text(
-                        elegido?.let(Formatos::fechaLarga) ?: "Elige una fecha",
+                        elegido?.let(Formatos::fechaLarga) ?: stringResource(R.string.field_pick_date),
                         style = MaterialTheme.typography.headlineSmall,
                         modifier = Modifier.padding(start = 24.dp, end = 12.dp, bottom = 12.dp),
                     )
@@ -264,11 +267,11 @@ fun MapitaPhotoPicker(
     val habilitado = enabled && restantes > 0
 
     Column(modifier, verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-        Text("Agregar fotografías", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+        Text(stringResource(R.string.photos_add), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
             PhotoSourceButton(
                 icon = Icons.Outlined.AddPhotoAlternate,
-                label = "Galería",
+                label = stringResource(R.string.photos_gallery),
                 enabled = habilitado,
                 onClick = { launcher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
                 modifier = Modifier.weight(1f),
@@ -276,7 +279,7 @@ fun MapitaPhotoPicker(
             if (onTomarFoto != null) {
                 PhotoSourceButton(
                     icon = Icons.Outlined.PhotoCamera,
-                    label = "Tomar foto",
+                    label = stringResource(R.string.photos_take),
                     enabled = habilitado,
                     onClick = onTomarFoto,
                     modifier = Modifier.weight(1f),
@@ -284,7 +287,7 @@ fun MapitaPhotoPicker(
             }
         }
         Text(
-            if (restantes > 0) "Puedes agregar $restantes más (máximo $max)" else "Llegaste al máximo de $max fotografías",
+            if (restantes > 0) stringResource(R.string.photos_remaining, restantes, max) else stringResource(R.string.photos_max, max),
             style = MaterialTheme.typography.bodySmall,
             color = MapitaTheme.colors.textSecondary,
         )
@@ -294,7 +297,7 @@ fun MapitaPhotoPicker(
                     Box {
                         AsyncImage(
                             model = File(ruta),
-                            contentDescription = "Fotografía adjunta",
+                            contentDescription = stringResource(R.string.photos_attached_cd),
                             contentScale = ContentScale.Crop,
                             modifier = Modifier.size(88.dp).clip(MaterialTheme.shapes.medium),
                         )
@@ -305,7 +308,7 @@ fun MapitaPhotoPicker(
                         ) {
                             Icon(
                                 Icons.Filled.Close,
-                                contentDescription = "Quitar fotografía",
+                                contentDescription = stringResource(R.string.photos_remove_cd),
                                 tint = MaterialTheme.colorScheme.onPrimary,
                                 modifier = Modifier.background(MaterialTheme.colorScheme.primary.copy(alpha = 0.8f), CircleShape).padding(2.dp),
                             )
@@ -345,6 +348,7 @@ fun MapitaTimeField(
     errorMessage: String? = null,
 ) {
     var open by rememberSaveable { mutableStateOf(false) }
+    val sinElegir = stringResource(R.string.field_not_chosen)
     val texto = value?.let(Formatos::hora).orEmpty()
     Box(modifier.fillMaxWidth()) {
         OutlinedTextField(
@@ -352,7 +356,7 @@ fun MapitaTimeField(
             onValueChange = {},
             readOnly = true,
             label = { Text(label) },
-            placeholder = { Text("Elige la hora") },
+            placeholder = { Text(stringResource(R.string.field_pick_time)) },
             trailingIcon = { Icon(Icons.Outlined.Schedule, contentDescription = null) },
             isError = errorMessage != null,
             supportingText = errorMessage?.let { { Text(it) } },
@@ -368,7 +372,7 @@ fun MapitaTimeField(
                 .padding(top = 8.dp, bottom = if (errorMessage != null) 24.dp else 0.dp)
                 .semantics {
                     role = Role.Button
-                    contentDescription = "$label: ${texto.ifEmpty { "sin elegir" }}"
+                    contentDescription = "$label: ${texto.ifEmpty { sinElegir }}"
                 },
         ) {}
     }
@@ -379,9 +383,9 @@ fun MapitaTimeField(
             title = { Text(label.removeSuffix(" *")) },
             text = { TimePicker(state = state) },
             confirmButton = {
-                TextButton(onClick = { onValueChange(LocalTime.of(state.hour, state.minute)); open = false }) { Text("Aceptar") }
+                TextButton(onClick = { onValueChange(LocalTime.of(state.hour, state.minute)); open = false }) { Text(stringResource(R.string.action_accept)) }
             },
-            dismissButton = { TextButton(onClick = { open = false }) { Text("Cancelar") } },
+            dismissButton = { TextButton(onClick = { open = false }) { Text(stringResource(R.string.action_cancel)) } },
         )
     }
 }

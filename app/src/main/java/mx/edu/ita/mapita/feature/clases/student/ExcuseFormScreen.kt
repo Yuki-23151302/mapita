@@ -1,5 +1,7 @@
 package mx.edu.ita.mapita.feature.clases.student
 
+import androidx.compose.ui.res.stringResource
+import mx.edu.ita.mapita.R
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -65,7 +67,7 @@ fun ExcuseFormScreen(alumnoId: String, onBack: () -> Unit) {
     val salir = { if (state.tieneCambios && !state.enviado) confirmarSalida = true else onBack() }
     BackHandler(enabled = state.tieneCambios && !state.enviado) { confirmarSalida = true }
 
-    MapitaScreen(title = "Solicitar justificante", onBack = salir, contentWindowInsets = WindowInsets.statusBars) {
+    MapitaScreen(title = stringResource(R.string.exc_title), onBack = salir, contentWindowInsets = WindowInsets.statusBars) {
         if (state.enviando || state.procesandoFotos) {
             LinearProgressIndicator(Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.secondary)
         }
@@ -75,43 +77,43 @@ fun ExcuseFormScreen(alumnoId: String, onBack: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(Spacing.md),
             ) {
                 Text(
-                    "Los campos marcados con * son obligatorios.",
+                    stringResource(R.string.form_required_hint),
                     style = MaterialTheme.typography.bodySmall,
                     color = MapitaTheme.colors.textSecondary,
                 )
                 MapitaDateField(
-                    label = "Fecha de la falta *",
+                    label = stringResource(R.string.exc_date),
                     value = state.fecha,
                     onValueChange = vm::onFecha,
-                    errorMessage = state.errorFecha,
+                    errorMessage = state.errorFecha?.resolver(),
                 )
                 MapitaDropdownField(
-                    label = "Tipo de justificante *",
+                    label = stringResource(R.string.exc_type),
                     options = TipoJustificante.entries,
                     selected = state.tipo,
                     onSelect = vm::onTipo,
-                    optionLabel = { it.etiqueta },
-                    errorMessage = state.errorTipo,
+                    optionLabel = { stringResource(it.etiqueta) },
+                    errorMessage = state.errorTipo?.resolver(),
                     enabled = !state.enviando,
                 )
                 MapitaDropdownField(
-                    label = "Materia",
+                    label = stringResource(R.string.exc_subject),
                     options = materias,
                     selected = state.materia,
                     onSelect = vm::onMateria,
-                    optionLabel = { it.nombre },
-                    placeholder = "Todas las clases del día",
+                    optionLabel = { if (it.claseId == null) stringResource(R.string.exc_all_classes) else it.nombre },
+                    placeholder = stringResource(R.string.exc_all_classes),
                     enabled = !state.enviando,
                 )
                 MapitaTextField(
                     value = state.descripcion,
                     onValueChange = vm::onDescripcion,
-                    label = "Descripción del motivo *",
+                    label = stringResource(R.string.exc_reason),
                     leadingIcon = Icons.Outlined.EditNote,
                     singleLine = false,
                     minLines = 4,
                     maxLength = MAX_DESCRIPCION,
-                    errorMessage = state.errorDescripcion,
+                    errorMessage = state.errorDescripcion?.resolver(),
                     imeAction = ImeAction.Default,
                     enabled = !state.enviando,
                 )
@@ -125,13 +127,13 @@ fun ExcuseFormScreen(alumnoId: String, onBack: () -> Unit) {
                 )
                 if (!enLinea) {
                     Text(
-                        "Sin conexión: tu solicitud se guardará y se enviará en cuanto vuelvas a tener internet.",
+                        stringResource(R.string.exc_offline),
                         style = MaterialTheme.typography.bodySmall,
                         color = MapitaTheme.colors.textSecondary,
                     )
                 }
                 MapitaButton(
-                    text = "Enviar Solicitud",
+                    text = stringResource(R.string.exc_send),
                     onClick = vm::enviar,
                     loading = state.enviando,
                     enabled = !state.procesandoFotos,
@@ -145,21 +147,21 @@ fun ExcuseFormScreen(alumnoId: String, onBack: () -> Unit) {
         MapitaDialog(
             icon = Icons.Outlined.CheckCircle,
             iconTint = MapitaTheme.colors.success,
-            title = "Solicitud enviada",
-            message = "Tu maestro revisará el justificante. Verás el estado en la pestaña Justificantes.",
-            confirmLabel = "Entendido",
+            title = stringResource(R.string.exc_sent_title),
+            message = stringResource(R.string.exc_sent_body),
+            confirmLabel = stringResource(R.string.action_understood),
             onConfirm = onBack,
             onDismiss = onBack,
         )
     }
     if (confirmarSalida) {
         MapitaDialog(
-            title = "¿Descartar la solicitud?",
-            message = "Perderás los datos que capturaste.",
-            confirmLabel = "Descartar",
+            title = stringResource(R.string.exc_discard_title),
+            message = stringResource(R.string.exc_discard_body),
+            confirmLabel = stringResource(R.string.action_discard),
             confirmStyle = MapitaButtonStyle.Danger,
             onConfirm = { confirmarSalida = false; onBack() },
-            dismissLabel = "Seguir editando",
+            dismissLabel = stringResource(R.string.discard_keep),
             onDismiss = { confirmarSalida = false },
         )
     }

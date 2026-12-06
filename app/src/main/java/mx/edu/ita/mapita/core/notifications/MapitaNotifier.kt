@@ -1,5 +1,6 @@
 package mx.edu.ita.mapita.core.notifications
 
+import androidx.annotation.StringRes
 import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -39,12 +40,15 @@ sealed interface DestinoAviso {
  * mismo notificador mostrará los avisos que lleguen del servidor.
  */
 class MapitaNotifier(private val context: Context) {
+    /** Texto traducido al idioma activo de la app (las notificaciones se crean fuera de Compose). */
+    fun cadena(@StringRes id: Int, vararg args: Any): String = context.getString(id, *args)
+
 
     fun crearCanales() {
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
         TipoAviso.entries.forEach { t ->
             manager.createNotificationChannel(
-                NotificationChannel(canal(t), t.titulo, NotificationManager.IMPORTANCE_DEFAULT).apply { description = t.detalle },
+                NotificationChannel(canal(t), context.getString(t.titulo), NotificationManager.IMPORTANCE_DEFAULT).apply { description = context.getString(t.detalle) },
             )
         }
     }

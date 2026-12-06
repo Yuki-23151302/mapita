@@ -58,6 +58,11 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+    androidResources {
+        // Genera locales_config.xml (español, inglés y francés) para el selector de
+        // idioma por app de Android 13+ y de AppCompatDelegate.
+        generateLocaleConfig = true
+    }
     buildFeatures {
         compose = true
         buildConfig = true
@@ -74,6 +79,9 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.core.splashscreen)
     implementation(libs.androidx.activity.compose)
+    // Idioma por app (AppCompatDelegate.setApplicationLocales) e inicio con huella (BiometricPrompt)
+    implementation(libs.androidx.appcompat)
+    implementation(libs.androidx.biometric)
 
     // Compose + Material 3
     implementation(platform(libs.androidx.compose.bom))
@@ -95,16 +103,22 @@ dependencies {
     ksp(libs.androidx.room.compiler)
     implementation(libs.androidx.datastore.preferences)
 
-    // Firebase: reportes (Firestore + Storage) y avisos remotos (Cloud Messaging)
+    implementation(libs.androidx.work.runtime.ktx)
+
+    // Firebase (plan Spark): Authentication (correo/contraseña y anónimo) y Cloud Firestore
+    // (base NoSQL en la nube, documentos JSON, CRUD y escucha en tiempo real).
+    // Messaging (avisos remotos) es opcional: si no se configura, la app sigue funcionando.
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.auth)
     implementation(libs.firebase.firestore)
-    implementation(libs.firebase.storage)
     implementation(libs.firebase.messaging)
     implementation(libs.kotlinx.coroutines.play.services)
 
     // Utilidades
     implementation(libs.coil.compose)
+    implementation(libs.zxing.core)
+    implementation(libs.play.services.code.scanner)
+    implementation(libs.maplibre.android.sdk)
     implementation(libs.kotlinx.serialization.json)
 
     // Pruebas

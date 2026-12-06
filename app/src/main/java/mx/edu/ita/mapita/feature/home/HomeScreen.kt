@@ -2,7 +2,6 @@ package mx.edu.ita.mapita.feature.home
 
 import mx.edu.ita.mapita.core.ui.Nombres
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -20,7 +19,17 @@ import androidx.compose.material.icons.outlined.Map
 import androidx.compose.material.icons.outlined.MeetingRoom
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import mx.edu.ita.mapita.core.designsystem.component.LocalAbrirMenu
+import mx.edu.ita.mapita.core.ui.IdiomaMenuButton
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -46,11 +55,12 @@ import mx.edu.ita.mapita.core.model.Clase
 import mx.edu.ita.mapita.core.ui.Formatos
 import mx.edu.ita.mapita.core.ui.mapitaViewModel
 import mx.edu.ita.mapita.core.ui.tono
+import mx.edu.ita.mapita.feature.mapa.CampusMapa
 import java.time.LocalDate
 
 /**
  * Pantalla principal («Ventana de Inicio» por rol). Saludo (H1) y buscador
- * arriba; mapa al centro (Etapa 4, pendiente del GeoJSON) y, para el alumno,
+ * arriba; mapa 3D del campus al centro (MapLibre, sin conexión) y, para el alumno,
  * el carrusel «Próximas Clases» que conecta el horario con el mapa.
  */
 @Composable
@@ -58,6 +68,8 @@ fun HomeScreen(
     sesion: SesionActiva,
     onVerSalon: (edificioId: String, salonId: String) -> Unit,
     onBuscar: () -> Unit,
+    onAjustes: () -> Unit = {},
+    onMapa: () -> Unit = {},
 ) {
     val vm = mapitaViewModel(key = "home-${sesion.usuario?.id}") { c, _ ->
         HomeViewModel(c.academicRepository, c.teacherRepository, sesion.usuario?.id, sesion.rol)
@@ -67,6 +79,17 @@ fun HomeScreen(
         ?: stringResource(R.string.home_guest_greeting)
 
     Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
+        // Barra de herramientas con acciones rápidas: menú, buscar, idioma y ajustes.
+        val abrirMenu = LocalAbrirMenu.current
+        Row(Modifier.fillMaxWidth().padding(horizontal = Spacing.xs), verticalAlignment = Alignment.CenterVertically) {
+            if (abrirMenu != null) {
+                IconButton(onClick = abrirMenu) { Icon(Icons.Filled.Menu, contentDescription = stringResource(R.string.drawer_open)) }
+            }
+            Spacer(Modifier.weight(1f))
+            IconButton(onClick = onBuscar) { Icon(Icons.Outlined.Search, contentDescription = stringResource(R.string.home_quick_search)) }
+            IdiomaMenuButton()
+            IconButton(onClick = onAjustes) { Icon(Icons.Outlined.Settings, contentDescription = stringResource(R.string.home_quick_settings)) }
+        }
         MapitaOfflineBanner(visible = !LocalEnLinea.current)
         Column(
             modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.md),
@@ -82,11 +105,13 @@ fun HomeScreen(
             )
             MapitaSearchBar(query = "", onQueryChange = {}, onClick = onBuscar)
         }
-        Box(Modifier.weight(1f).fillMaxWidth()) {
+        CampusMapa(modifier = Modifier.weight(1f).fillMaxWidth(), onAmpliar = onMapa) {
             MapitaEmptyState(
                 icon = Icons.Outlined.Map,
                 title = stringResource(R.string.home_map_pending_title),
                 message = stringResource(R.string.home_map_pending_body),
+                actionLabel = stringResource(R.string.drawer_map),
+                onAction = onMapa,
             )
         }
         if (proximas.clases.isNotEmpty()) {
@@ -99,10 +124,10 @@ fun HomeScreen(
 private fun UpcomingClasses(proximas: ProximasClases, onVerSalon: (String, String) -> Unit) {
     val dia = proximas.dia
     val titulo = when (dia) {
-        LocalDate.now() -> "Próximas Clases"
-        LocalDate.now().plusDays(1) -> "Clases de mañana"
-        null -> "Próximas Clases"
-        else -> "Clases del ${Formatos.diaLargo(dia.dayOfWeek).lowercase()}"
+        LocalDate.now() -> stringResource(R.string.home_next_classes)
+        LocalDate.now().plusDays(1) -> stringResource(R.string.home_tomorrow_classes)
+        null -> stringResource(R.string.home_next_classes)
+        else -> stringResource(R.string.home_day_classes, Formatos.diaLargo(dia.dayOfWeek).lowercase(Formatos.locale))
     }
     Column(Modifier.padding(bottom = Spacing.md)) {
         MapitaSectionHeader(titulo, modifier = Modifier.padding(horizontal = Spacing.lg))
@@ -128,10 +153,10 @@ private fun UpcomingClassCard(clase: Clase, onVerSalon: () -> Unit) {
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
-            MapitaStatusBadge(clase.estado.etiqueta, clase.estado.tono)
+            MapitaStatusBadge(stringResource(clase.estado.etiqueta), clase.estado.tono)
         }
         Text("${clase.edificioNombre} · ${clase.salon.nombre}", style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Text(Formatos.rangoHoras(clase.horaInicio, clase.horaFin), style = MaterialTheme.typography.bodySmall, color = MapitaTheme.colors.textSecondary)
-        MapitaButton(text = "Ver salón", onClick = onVerSalon, style = MapitaButtonStyle.Outlined, leadingIcon = Icons.Outlined.MeetingRoom)
+        MapitaButton(text = stringResource(R.string.action_view_room), onClick = onVerSalon, style = MapitaButtonStyle.Outlined, leadingIcon = Icons.Outlined.MeetingRoom)
     }
 }

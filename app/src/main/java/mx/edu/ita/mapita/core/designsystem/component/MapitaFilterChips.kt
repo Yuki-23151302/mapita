@@ -33,7 +33,7 @@ fun <T> MapitaFilterChipRow(
     options: List<T>,
     selected: T,
     onSelect: (T) -> Unit,
-    label: (T) -> String,
+    label: @Composable (T) -> String,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(horizontal = Spacing.lg),
     count: ((T) -> Int?)? = null,

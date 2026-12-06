@@ -1,5 +1,7 @@
 package mx.edu.ita.mapita.core.designsystem.component
 
+import androidx.compose.ui.res.stringResource
+import mx.edu.ita.mapita.R
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -38,11 +40,11 @@ private fun BadgeTone.colors(): ToneColors {
     val ext = MapitaTheme.colors
     val scheme = MaterialTheme.colorScheme
     return when (this) {
-        BadgeTone.Success -> ToneColors(ext.successContainer, Color(0xFF1E6B3D), ext.success)
-        BadgeTone.Warning -> ToneColors(ext.warningContainer, Color(0xFF7A5A00), ext.warning)
-        BadgeTone.Danger -> ToneColors(ext.dangerContainer, Color(0xFF8E2424), ext.danger)
-        BadgeTone.Info -> ToneColors(ext.infoContainer, Color(0xFF1C4F99), ext.info)
-        BadgeTone.Gold -> ToneColors(ext.goldContainer, Color(0xFF6B5410), ext.gold)
+        BadgeTone.Success -> ToneColors(ext.successContainer, ext.onSuccessContainer, ext.success)
+        BadgeTone.Warning -> ToneColors(ext.warningContainer, ext.onWarningContainer, ext.warning)
+        BadgeTone.Danger -> ToneColors(ext.dangerContainer, ext.onDangerContainer, ext.danger)
+        BadgeTone.Info -> ToneColors(ext.infoContainer, ext.onInfoContainer, ext.info)
+        BadgeTone.Gold -> ToneColors(ext.goldContainer, ext.onGoldContainer, ext.gold)
         BadgeTone.Brand -> ToneColors(scheme.primaryContainer, scheme.primary, scheme.secondary)
         BadgeTone.Neutral -> ToneColors(scheme.surfaceVariant, scheme.onSurfaceVariant, scheme.outline)
     }
@@ -59,11 +61,12 @@ fun MapitaStatusBadge(
     modifier: Modifier = Modifier,
 ) {
     val c = tone.colors()
+    val estadoCd = stringResource(R.string.cd_status, text)
     Row(
         modifier = modifier
             .background(c.container, CircleShape)
             .padding(horizontal = Spacing.sm + Spacing.xxs, vertical = Spacing.xs)
-            .semantics { contentDescription = "Estado: $text" },
+            .semantics { contentDescription = estadoCd },
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.xs + Spacing.xxs),
     ) {

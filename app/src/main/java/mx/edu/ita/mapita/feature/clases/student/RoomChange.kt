@@ -1,5 +1,7 @@
 package mx.edu.ita.mapita.feature.clases.student
 
+import androidx.compose.ui.res.stringResource
+import mx.edu.ita.mapita.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -54,29 +56,29 @@ fun RoomChangeOverlay(alumnoId: String, onTrazarRuta: (edificioId: String, salon
     MapitaDialog(
         icon = Icons.Outlined.SwapHoriz,
         iconTint = MapitaTheme.colors.gold,
-        title = "Cambio de Salón",
-        message = "Tu clase de ${a.materia} cambió de salón.",
+        title = stringResource(R.string.room_title),
+        message = stringResource(R.string.room_body, a.materia),
         body = {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                    MapitaStatusBadge("Antes: ${a.salonAnterior}", BadgeTone.Neutral)
-                    Icon(Icons.AutoMirrored.Outlined.ArrowForward, contentDescription = "cambió a")
+                    MapitaStatusBadge(stringResource(R.string.room_before, a.salonAnterior), BadgeTone.Neutral)
+                    Icon(Icons.AutoMirrored.Outlined.ArrowForward, contentDescription = stringResource(R.string.room_changed_to))
                 }
-                MapitaStatusBadge("Ahora: ${a.edificioNuevo} · ${a.salonNuevo.nombre}", BadgeTone.Gold)
+                MapitaStatusBadge(stringResource(R.string.room_now, a.edificioNuevo, a.salonNuevo.nombre), BadgeTone.Gold)
                 Text(
-                    "${Formatos.piso(a.salonNuevo.piso)} · aviso del ${Formatos.fechaHora(a.fecha)}",
+                    stringResource(R.string.room_notice_of, Formatos.piso(a.salonNuevo.piso), Formatos.fechaHora(a.fecha)),
                     style = MaterialTheme.typography.bodySmall,
                     color = MapitaTheme.colors.textSecondary,
                 )
             }
         },
-        confirmLabel = "Trazar nueva ruta",
+        confirmLabel = stringResource(R.string.room_route),
         confirmIcon = Icons.Outlined.Directions,
         onConfirm = {
             vm.marcarVisto(a.id)
             onTrazarRuta(a.salonNuevo.edificioId, a.salonNuevo.id)
         },
-        dismissLabel = "Entendido",
+        dismissLabel = stringResource(R.string.action_understood),
         onDismiss = { vm.marcarVisto(a.id) },
     )
 }

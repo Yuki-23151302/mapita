@@ -2,14 +2,17 @@ package mx.edu.ita.mapita
 
 import android.content.Intent
 import android.os.Bundle
-import androidx.activity.ComponentActivity
+import androidx.appcompat.app.AppCompatActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.CompositionLocalProvider
+import mx.edu.ita.mapita.data.repository.Preferencias
+import mx.edu.ita.mapita.data.repository.TemaApp
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
@@ -21,7 +24,11 @@ import mx.edu.ita.mapita.core.ui.mapitaViewModel
 import mx.edu.ita.mapita.feature.main.MainScaffold
 import mx.edu.ita.mapita.navigation.AuthNavHost
 
-class MainActivity : ComponentActivity() {
+/**
+ * Única actividad. Es AppCompatActivity para el idioma por app
+ * (AppCompatDelegate.setApplicationLocales) y para BiometricPrompt (FragmentActivity).
+ */
+class MainActivity : AppCompatActivity() {
 
     private var appVm: AppViewModel? = null
 
@@ -41,10 +48,16 @@ class MainActivity : ComponentActivity() {
             }
             val state by appVm.uiState.collectAsStateWithLifecycle()
             val enLinea by container.connectivity.enLinea.collectAsStateWithLifecycle()
+            val prefs by container.settingsRepository.preferencias.collectAsStateWithLifecycle(Preferencias())
+            val oscuro = when (prefs.tema) {
+                TemaApp.SISTEMA -> isSystemInDarkTheme()
+                TemaApp.CLARO -> false
+                TemaApp.OSCURO -> true
+            }
             // El splash del sistema permanece mientras se lee la sesión guardada.
             splash.setKeepOnScreenCondition { appVm.uiState.value is AppUiState.Cargando }
 
-            MapitaTheme {
+            MapitaTheme(darkTheme = oscuro) {
                 CompositionLocalProvider(LocalEnLinea provides enLinea) {
                     // Bifurcación por rol: acceso ↔ app principal, con transición suave.
                     AnimatedContent(

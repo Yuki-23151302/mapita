@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Tema base de la ventana; el aspecto real lo define MapitaTheme (Compose). -->
-    <style name="Theme.MapITA" parent="android:Theme.Material.Light.NoActionBar">
+    <!-- Tema base de la ventana (AppCompat: idioma por app); el aspecto real lo define MapitaTheme (Compose). -->
+    <style name="Theme.MapITA" parent="Theme.AppCompat.DayNight.NoActionBar">
         <item name="android:windowBackground">@color/surface_light</item>
     </style>
 

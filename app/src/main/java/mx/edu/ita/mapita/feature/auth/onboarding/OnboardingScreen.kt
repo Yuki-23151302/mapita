@@ -135,7 +135,7 @@ private fun PageContent(page: OnboardingPage) {
         Text(
             text = stringResource(page.title),
             style = MaterialTheme.typography.headlineMedium,
-            color = MaterialTheme.colorScheme.onPrimary,
+            color = ext.onBrand,
             textAlign = TextAlign.Center,
             modifier = Modifier.semantics { heading() },
         )
@@ -143,7 +143,7 @@ private fun PageContent(page: OnboardingPage) {
         Text(
             text = stringResource(page.body),
             style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.85f),
+            color = ext.onBrand.copy(alpha = 0.85f),
             textAlign = TextAlign.Center,
         )
     }

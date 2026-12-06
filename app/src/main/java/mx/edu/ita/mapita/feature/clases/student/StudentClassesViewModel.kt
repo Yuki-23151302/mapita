@@ -1,5 +1,13 @@
 package mx.edu.ita.mapita.feature.clases.student
 
+import mx.edu.ita.mapita.core.ui.Texto
+import mx.edu.ita.mapita.core.ui.texto
+import mx.edu.ita.mapita.data.repository.PaseDeListaQr
+import mx.edu.ita.mapita.data.repository.ResultadoRegistro
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import androidx.annotation.StringRes
+import mx.edu.ita.mapita.R
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -17,7 +25,9 @@ import mx.edu.ita.mapita.feature.clases.common.semanaEscolar
 import java.time.LocalDate
 
 /** Pestañas de la sección «Clases» del alumno. */
-enum class ClasesTab(val titulo: String) { HORARIO("Horario"), RESUMEN("Resumen"), JUSTIFICANTES("Justificantes") }
+enum class ClasesTab(@param:StringRes val titulo: Int) {
+    HORARIO(R.string.classes_tab_schedule), RESUMEN(R.string.classes_tab_summary), JUSTIFICANTES(R.string.classes_tab_excuses),
+}
 
 data class StudentClassesUiState(
     val cargando: Boolean = true,
@@ -37,8 +47,8 @@ data class StudentClassesUiState(
 }
 
 class StudentClassesViewModel(
-    repository: AcademicRepository,
-    alumnoId: String,
+    private val repository: AcademicRepository,
+    private val alumnoId: String,
     hoy: LocalDate = LocalDate.now(),
 ) : ViewModel() {
 
@@ -65,4 +75,33 @@ class StudentClassesViewModel(
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), StudentClassesUiState(semana = semana))
 
     fun seleccionarDia(fecha: LocalDate) { dia.value = fecha }
+
+    private val _aviso = MutableStateFlow<Texto?>(null)
+    val aviso: StateFlow<Texto?> = _aviso.asStateFlow()
+    fun avisoMostrado() { _aviso.value = null }
+
+    /** Pase de lista escribiendo el código que dicta o muestra el maestro. */
+    fun registrarConCodigo(claseId: String, codigo: String) = viewModelScope.launch {
+        _aviso.value = mensaje(repository.registrarConCodigo(alumnoId, claseId, codigo))
+    }
+
+    /** Pase de lista escaneando el QR del maestro (Google Code Scanner). */
+    fun registrarConQr(contenido: String) = viewModelScope.launch {
+        val leido = PaseDeListaQr.leer(contenido)
+        _aviso.value = if (leido == null) texto(R.string.qr_err_not_mapita)
+        else mensaje(repository.registrarConCodigo(alumnoId, leido.first, leido.third, fecha = leido.second))
+    }
+
+    private fun mensaje(r: ResultadoRegistro): Texto = texto(
+        when (r) {
+            ResultadoRegistro.REGISTRADO -> R.string.qr_ok
+            ResultadoRegistro.YA_REGISTRADO -> R.string.qr_err_already
+            ResultadoRegistro.CODIGO_INVALIDO -> R.string.qr_err_invalid
+            ResultadoRegistro.CODIGO_VENCIDO -> R.string.qr_err_expired
+            ResultadoRegistro.CUPO_LLENO -> R.string.qr_err_full
+            ResultadoRegistro.SIN_CONEXION -> R.string.qr_err_offline
+            ResultadoRegistro.OTRA_CLASE -> R.string.qr_err_other_class
+            ResultadoRegistro.CLASE_NO_ES_HOY -> R.string.qr_err_not_today
+        },
+    )
 }

@@ -19,6 +19,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
+import mx.edu.ita.mapita.core.designsystem.theme.MapitaTheme
 
 /** Estado de conectividad disponible para cualquier pantalla (aviso «Sin conexión»). */
 val LocalEnLinea = staticCompositionLocalOf { true }
@@ -66,10 +67,12 @@ fun MapitaScreen(
 fun SystemBarsAppearance(darkBackground: Boolean) {
     val view = LocalView.current
     if (view.isInEditMode) return
+    // En modo oscuro todo fondo es oscuro: íconos claros.
+    val oscuro = darkBackground || MapitaTheme.colors.isDark
     SideEffect {
         val window = (view.context as? Activity)?.window ?: return@SideEffect
         val controller = WindowCompat.getInsetsController(window, view)
-        controller.isAppearanceLightStatusBars = !darkBackground
-        controller.isAppearanceLightNavigationBars = !darkBackground
+        controller.isAppearanceLightStatusBars = !oscuro
+        controller.isAppearanceLightNavigationBars = !oscuro
     }
 }

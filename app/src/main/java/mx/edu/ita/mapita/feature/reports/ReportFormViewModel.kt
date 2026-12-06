@@ -1,5 +1,8 @@
 package mx.edu.ita.mapita.feature.reports
 
+import mx.edu.ita.mapita.R
+import mx.edu.ita.mapita.core.ui.Texto
+import mx.edu.ita.mapita.core.ui.texto
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -29,9 +32,7 @@ import mx.edu.ita.mapita.data.repository.ReportRepository.Companion.MAX_FOTOS
 import mx.edu.ita.mapita.data.repository.ReportRepository.Companion.MIN_DESCRIPCION
 
 /** Opción del campo «Aula o área»: un salón registrado o «Otra área». */
-data class OpcionArea(val salon: Salon?) {
-    val etiqueta: String get() = salon?.nombre ?: "Otra área (escribirla)"
-}
+data class OpcionArea(val salon: Salon?)
 
 data class ReportFormState(
     val tipo: TipoIncidencia? = null,
@@ -41,7 +42,8 @@ data class ReportFormState(
     val areaLibre: String = "",
     val descripcion: String = "",
     val fotos: List<String> = emptyList(),
-    val errores: Map<Campo, String> = emptyMap(),
+    /** Campo → mensaje de error (recurso de texto, con argumentos). */
+    val errores: Map<Campo, Texto> = emptyMap(),
     val procesandoFotos: Boolean = false,
     val enviando: Boolean = false,
     val creadoId: String? = null,
@@ -53,14 +55,14 @@ data class ReportFormState(
     val areaFinal: String get() = area?.salon?.nombre ?: areaLibre.trim()
 
     /** Validación del formulario (CP-11): devuelve los campos con error. */
-    fun validar(): Map<Campo, String> = buildMap {
-        if (tipo == null) put(Campo.TIPO, "Elige el tipo de incidencia")
-        if (edificio == null) put(Campo.EDIFICIO, "Elige el edificio")
-        if (edificio != null && piso == null) put(Campo.PISO, "Elige el piso")
-        if (area == null || areaFinal.isEmpty()) put(Campo.AREA, "Indica el aula o el área")
+    fun validar(): Map<Campo, Texto> = buildMap {
+        if (tipo == null) put(Campo.TIPO, texto(R.string.rep_err_type))
+        if (edificio == null) put(Campo.EDIFICIO, texto(R.string.rep_err_building))
+        if (edificio != null && piso == null) put(Campo.PISO, texto(R.string.rep_err_floor))
+        if (area == null || areaFinal.isEmpty()) put(Campo.AREA, texto(R.string.rep_err_area))
         when {
-            descripcion.isBlank() -> put(Campo.DESCRIPCION, "La descripción es obligatoria")
-            descripcion.trim().length < MIN_DESCRIPCION -> put(Campo.DESCRIPCION, "Describe la falla con al menos $MIN_DESCRIPCION caracteres")
+            descripcion.isBlank() -> put(Campo.DESCRIPCION, texto(R.string.rep_err_desc_required))
+            descripcion.trim().length < MIN_DESCRIPCION -> put(Campo.DESCRIPCION, texto(R.string.rep_err_desc_short, MIN_DESCRIPCION))
         }
     }
 }

@@ -1,5 +1,6 @@
 package mx.edu.ita.mapita.core.notifications
 
+import mx.edu.ita.mapita.R
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -61,6 +62,7 @@ class NotificationWatcher(
     private suspend fun fuentes(usuarioId: String): Flow<Unit> {
         val rol = auth.observarUsuario(usuarioId).first()?.rol ?: return emptyFlow()
         val lista = mutableListOf(vigilarReportes(usuarioId), vigilarEventos())
+        if (rol == Rol.ADMINISTRADOR) lista += vigilarReportesNuevos(usuarioId)
         if (rol == Rol.ALUMNO) {
             lista += vigilarCambiosDeSalon(usuarioId)
             lista += vigilarEstadoDeClases(usuarioId)
@@ -78,8 +80,31 @@ class NotificationWatcher(
                         val r = lista.first { it.id == id }
                         notifier.mostrar(
                             TipoAviso.REPORTES, id.hashCode(),
-                            "Tu reporte cambió a «${r.estado.etiqueta}»",
-                            "${r.tipo.etiqueta} · ${r.area}, ${r.edificioNombre}",
+                            notifier.cadena(R.string.notif_report_changed, notifier.cadena(r.estado.etiqueta)),
+                            "${notifier.cadena(r.tipo.etiqueta)} · ${r.area}, ${r.edificioNombre}",
+                            DestinoAviso.Reporte(id),
+                        )
+                    }
+                }
+            }
+            antes = ahora
+        }
+    }
+
+    /** Administrador: reportes nuevos que llegan de la nube (los crea la comunidad en otros teléfonos). */
+    private fun vigilarReportesNuevos(adminId: String): Flow<Unit> {
+        var antes: Set<String>? = null
+        return reportes.bandeja(adminId, verTodos = true).map { lista ->
+            val ahora = lista.map { it.id }.toSet()
+            antes?.let { previo ->
+                if (activo(TipoAviso.REPORTES)) {
+                    Diferencias.nuevos(previo, ahora).forEach { id ->
+                        val r = lista.first { it.id == id }
+                        if (r.autorId == adminId) return@forEach
+                        notifier.mostrar(
+                            TipoAviso.REPORTES, id.hashCode(),
+                            notifier.cadena(R.string.notif_new_report, notifier.cadena(r.tipo.etiqueta)),
+                            "${r.area}, ${r.edificioNombre} · ${r.autorNombre}",
                             DestinoAviso.Reporte(id),
                         )
                     }
@@ -97,7 +122,7 @@ class NotificationWatcher(
                 if (activo(TipoAviso.EVENTOS)) {
                     Diferencias.nuevos(previo, ahora).forEach { id ->
                         val e = lista.first { it.id == id }
-                        notifier.mostrar(TipoAviso.EVENTOS, id.hashCode(), "Nuevo evento: ${e.titulo}", "${e.lugar} · ${e.inicio.toLocalDate()}", DestinoAviso.Inicio)
+                        notifier.mostrar(TipoAviso.EVENTOS, id.hashCode(), notifier.cadena(R.string.notif_new_event, e.titulo), "${e.lugar} · ${e.inicio.toLocalDate()}", DestinoAviso.Inicio)
                     }
                 }
             }
@@ -115,8 +140,8 @@ class NotificationWatcher(
                         val a = lista.first { it.id == id }
                         notifier.mostrar(
                             TipoAviso.HORARIO, id.toInt(),
-                            "Cambio de salón: ${a.materia}",
-                            "Ahora en ${a.edificioNuevo} · ${a.salonNuevo.nombre}. Toca para ver la ruta.",
+                            notifier.cadena(R.string.notif_room_changed, a.materia),
+                            notifier.cadena(R.string.notif_room_now, a.edificioNuevo, a.salonNuevo.nombre),
                             DestinoAviso.Inicio,
                         )
                     }
@@ -135,7 +160,7 @@ class NotificationWatcher(
                 if (activo(TipoAviso.CLASES)) {
                     Diferencias.cambiados(previo, ahora).forEach { id ->
                         val c = hoy.first { it.id == id }
-                        notifier.mostrar(TipoAviso.CLASES, id.hashCode(), "${c.materia}: ${c.estado.etiqueta.lowercase()}", "${c.edificioNombre} · ${c.salon.nombre}", DestinoAviso.Inicio)
+                        notifier.mostrar(TipoAviso.CLASES, id.hashCode(), notifier.cadena(R.string.notif_class_state, c.materia, notifier.cadena(c.estado.etiqueta)), "${c.edificioNombre} · ${c.salon.nombre}", DestinoAviso.Inicio)
                     }
                 }
             }
