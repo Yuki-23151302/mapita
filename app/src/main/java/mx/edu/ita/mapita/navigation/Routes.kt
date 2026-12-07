@@ -48,9 +48,16 @@ import kotlinx.serialization.Serializable
 @Serializable data object AyudaRoute
 @Serializable data object ContactoRoute
 @Serializable data object ValorarRoute
+/** Créditos del equipo de desarrollo. */
+@Serializable data object CreditosRoute
 @Serializable data object EstadisticasRoute
-/** Placeholder del mapa 2.5D mientras llega el GeoJSON del campus. */
-@Serializable data object MapaRoute
+/**
+ * Mapa 3D del campus. Con [edificioId] (id del catálogo, p. ej. «A-10») abre el plano de ese
+ * edificio, ubica [salonNombre] si está dibujado y traza la ruta desde un acceso del plantel.
+ *
+ * Con [elementoId] (id del GeoJSON, desde el buscador) muestra ese lugar.
+ */
+@Serializable data class MapaRoute(val edificioId: String? = null, val salonNombre: String? = null, val elementoId: String? = null, val conRuta: Boolean = false)
 
 /** Buscador de clases, salones y edificios (nivel 2). */
 @Serializable data object BusquedaRoute

@@ -28,6 +28,7 @@ data class EventoDto(
     val inicio: String,
     val fin: String,
     val imagen: String? = null,
+    val elementoId: String? = null,
 ) {
     fun aEntidad() = EventoEntity(
         id = id,
@@ -40,12 +41,13 @@ data class EventoDto(
         inicio = LocalDateTime.parse(inicio),
         fin = LocalDateTime.parse(fin),
         imagen = imagen,
+        elementoId = elementoId,
     )
 
     companion object {
         fun de(e: EventoEntity) = EventoDto(
             e.id, e.titulo, e.categoria.name, e.tipo, e.descripcion, e.edificioId, e.lugar,
-            e.inicio.toString(), e.fin.toString(), e.imagen,
+            e.inicio.toString(), e.fin.toString(), e.imagen, e.elementoId,
         )
     }
 }

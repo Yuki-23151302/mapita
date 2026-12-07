@@ -15,6 +15,9 @@ import java.time.ZoneId
 /** Mapa del campus instalado en el teléfono. */
 data class MapaInstalado(val actualizado: LocalDateTime, val revision: RevisionGeoJson)
 
+/** Modelos 3D listos para dibujar: GeoJSON de prismas e ids de elementos que ya tienen modelo. */
+data class CapaModelos(val geojson: String, val ids: Set<String>)
+
 /** Resultado de «Subir mapa actualizado». */
 sealed interface ImportacionMapa {
     /** [publicado]: true si ya está en la nube para todos; false si quedó solo en este teléfono. */
@@ -31,7 +34,12 @@ fun interface PublicadorMapa {
 /**
  * Guarda el GeoJSON del campus. Orden de preferencia para dibujar:
  * 1. el último recibido de la nube o subido por el administrador (`filesDir/mapa`);
- * 2. el mapa etiquetado que viene con la app (`assets/mapa/campus_ita.geojson`).
+ * 2. el mapa etiquetado que viene con la app (`assets/mapa/campus_etiquetado.geojson`).
+ * El guardado solo gana si es más nuevo que el incluido ([VERSION_INCLUIDO]): así, al actualizar
+ * la app, un mapa viejo descargado antes no tapa al nuevo.
+ *
+ * Los modelos 3D (`assets/mapa/colocacion_assets.csv` + `assets/mapa/modelos/`) siempre vienen
+ * con la app y se colocan sobre los elementos del mapa que se dibuje.
  *
  * Si un archivo no pasa la revisión no se instala y el mapa anterior sigue vigente.
  */
@@ -39,9 +47,11 @@ class MapFileStorage(
     private val context: Context,
     private val publicador: PublicadorMapa? = null,
 ) {
-    private companion object {
-        const val MAPA_INCLUIDO = "mapa/campus_ita.geojson"
-        const val MAX_BYTES_NUBE = 900_000
+    companion object {
+        const val MAPA_INCLUIDO = "mapa/campus_etiquetado.geojson"
+        /** Fecha (ms) del mapa incluido en la app: 6 dic 2026, etiquetado completo con rutas y pisos. */
+        const val VERSION_INCLUIDO = 1_796_621_221_000L
+        private const val MAX_BYTES_NUBE = 900_000
     }
 
     private val carpeta: File get() = File(context.filesDir, "mapa").apply { mkdirs() }
@@ -79,19 +89,36 @@ class MapFileStorage(
      * (si alguien sube algo dañado, el teléfono conserva el mapa que ya tenía).
      */
     suspend fun recibirDeNube(texto: String, version: Long): Boolean = withContext(Dispatchers.IO) {
-        if (version <= versionLocal) return@withContext false
+        if (version <= maxOf(versionLocal, VERSION_INCLUIDO)) return@withContext false
         val revision = CampusGeoJson.revisar(texto)
         if (!revision.esValido) return@withContext false
         guardar(texto, version, revision)
         true
     }
 
-    /** Mapa que se dibuja: el guardado o, si no hay, el que viene con la app. */
+    /** Mapa que se dibuja: el guardado (si es más nuevo que el incluido) o el que viene con la app. */
     suspend fun leerDatos(): CampusMapaDatos? = withContext(Dispatchers.IO) {
-        val texto = archivo.takeIf { it.exists() }?.let { runCatching { it.readText() }.getOrNull() }
-            ?: runCatching { context.assets.open(MAPA_INCLUIDO).use { it.readBytes().toString(Charsets.UTF_8) } }.getOrNull()
+        val texto = archivo.takeIf { it.exists() && versionLocal > VERSION_INCLUIDO }?.let { runCatching { it.readText() }.getOrNull() }
+            ?: leerAsset(MAPA_INCLUIDO)
         texto?.let(CampusMapaDatos::leer)
     }
+
+    /**
+     * Prismas de los modelos 3D colocados según `colocacion_assets.csv` (GeoJSON para la fuente
+     * «modelos») y los ids que ya tienen modelo. null si la app no trae modelos.
+     */
+    suspend fun leerModelos(datos: CampusMapaDatos): CapaModelos? = withContext(Dispatchers.IO) {
+        val colocaciones = leerAsset(ModelosCampus.CSV)?.let(ModelosCampus::leerCsv)
+            ?.filter { it.featureId in datos.elementos } ?: return@withContext null
+        val modelos = colocaciones.map { it.modelo }.distinct().mapNotNull { id ->
+            leerAsset("${ModelosCampus.CARPETA}/$id.json")?.let(ModelosCampus::leerModelo)?.let { id to it }
+        }.toMap()
+        if (modelos.isEmpty()) return@withContext null
+        CapaModelos(ModelosCampus.geojson(colocaciones, modelos, datos::edificioDe), ModelosCampus.conModelo(colocaciones))
+    }
+
+    private fun leerAsset(ruta: String): String? =
+        runCatching { context.assets.open(ruta).use { it.readBytes().toString(Charsets.UTF_8) } }.getOrNull()
 
     private fun guardar(texto: String, version: Long, revision: RevisionGeoJson) {
         // Escritura atómica: primero a un temporal, luego se reemplaza.

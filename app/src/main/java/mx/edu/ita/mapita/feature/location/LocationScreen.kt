@@ -83,11 +83,10 @@ class LocationViewModel(repository: CampusRepository, edificioId: String, salonI
  * selector de piso y el salón destino resaltado. Es el destino de «Ver salón»,
  * «Trazar nueva ruta» y «Cómo Llegar».
  *
- * En la Etapa 4 esta misma ficha se muestra sobre el mapa 2.5D y «Cómo Llegar»
- * traza la ruta con A*.
+ * «Cómo Llegar» abre el mapa 3D en el plano del edificio y traza la ruta con A*.
  */
 @Composable
-fun LocationScreen(edificioId: String, salonId: String?, onBack: () -> Unit) {
+fun LocationScreen(edificioId: String, salonId: String?, onBack: () -> Unit, onComoLlegar: (edificioId: String, salonNombre: String?) -> Unit) {
     val vm = mapitaViewModel(key = "ubicacion-$edificioId-$salonId") { c, _ -> LocationViewModel(c.campusRepository, edificioId, salonId) }
     val state by vm.state.collectAsStateWithLifecycle()
 
@@ -102,13 +101,13 @@ fun LocationScreen(edificioId: String, salonId: String?, onBack: () -> Unit) {
                 actionLabel = stringResource(R.string.action_back),
                 onAction = onBack,
             )
-            else -> LocationContent(edificio, state.salones, state.destino)
+            else -> LocationContent(edificio, state.salones, state.destino, onComoLlegar = { onComoLlegar(edificio.id, state.destino?.nombre) })
         }
     }
 }
 
 @Composable
-private fun LocationContent(edificio: Edificio, salones: List<Salon>, destino: Salon?) {
+private fun LocationContent(edificio: Edificio, salones: List<Salon>, destino: Salon?, onComoLlegar: () -> Unit) {
     val pisos = salones.map { it.piso }.distinct().sorted().ifEmpty { listOf(0) }
     var piso by rememberSaveable { mutableIntStateOf(destino?.piso ?: pisos.first()) }
     val abierto = edificio.estaAbierto()
@@ -177,15 +176,9 @@ private fun LocationContent(edificio: Edificio, salones: List<Salon>, destino: S
 
             MapitaButton(
                 text = stringResource(R.string.action_how_to_get),
-                onClick = {},
-                enabled = false,
+                onClick = onComoLlegar,
                 style = MapitaButtonStyle.Secondary,
                 leadingIcon = Icons.Outlined.Directions,
-            )
-            Text(
-                stringResource(R.string.loc_route_pending),
-                style = MaterialTheme.typography.bodySmall,
-                color = MapitaTheme.colors.textSecondary,
             )
         }
     }

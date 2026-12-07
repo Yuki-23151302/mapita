@@ -49,6 +49,8 @@ data class EventoEditable(
     val lugar: String,
     val inicio: LocalDateTime,
     val fin: LocalDateTime,
+    /** Lugar elegido en el mapa del campus (para «Cómo Llegar» con ruta). */
+    val elementoId: String? = null,
 )
 
 /** Funciones exclusivas del administrador (RF-13, RBAC). */
@@ -102,7 +104,7 @@ class AdminRepository(private val db: MapitaDatabase, private val nube: EventClo
 
     suspend fun guardarEvento(e: EventoEditable): String {
         val id = e.id ?: ("ev-" + UUID.randomUUID().toString().take(8))
-        val entidad = EventoEntity(id, e.titulo.trim(), e.categoria, e.tipo.trim(), e.descripcion.trim(), e.edificioId, e.lugar.trim(), e.inicio, e.fin, null)
+        val entidad = EventoEntity(id, e.titulo.trim(), e.categoria, e.tipo.trim(), e.descripcion.trim(), e.edificioId, e.lugar.trim(), e.inicio, e.fin, null, e.elementoId)
         eventos.guardar(entidad)
         nube?.publicar(entidad)          // Firestore: registrar / modificar
         return id

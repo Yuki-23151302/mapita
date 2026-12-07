@@ -5,6 +5,18 @@ import mx.edu.ita.mapita.R
 import mx.edu.ita.mapita.core.ui.Texto
 import mx.edu.ita.mapita.core.ui.texto
 import androidx.activity.compose.BackHandler
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.Dialog
+import androidx.compose.material3.Surface
+import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Map
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -82,6 +94,12 @@ import mx.edu.ita.mapita.core.ui.mapitaViewModel
 import mx.edu.ita.mapita.data.repository.AdminRepository
 import mx.edu.ita.mapita.data.repository.CampusRepository
 import mx.edu.ita.mapita.data.repository.EventoEditable
+import mx.edu.ita.mapita.core.map.LugaresEvento
+import mx.edu.ita.mapita.core.map.MapFileStorage
+import mx.edu.ita.mapita.core.map.OpcionLugarEvento
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.mapLatest
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -183,6 +201,8 @@ data class EventFormState(
     val tipo: String = "",
     val descripcion: String = "",
     val edificio: Edificio? = null,
+    /** Lugar elegido en el mapa (para trazar la ruta); null en eventos antiguos con solo edificio. */
+    val elementoId: String? = null,
     val lugar: String = "",
     val fecha: LocalDate? = null,
     val inicio: LocalTime? = null,
@@ -194,7 +214,7 @@ data class EventFormState(
     /** Valores al abrir el formulario, para saber si hay cambios sin guardar. */
     val firmaInicial: String = "",
 ) {
-    fun firma(): String = listOf(titulo, categoria, tipo, descripcion, edificio?.id, lugar, fecha, inicio, fin).joinToString("|")
+    fun firma(): String = listOf(titulo, categoria, tipo, descripcion, edificio?.id, elementoId, lugar, fecha, inicio, fin).joinToString("|")
     val hayCambios: Boolean get() = !cargando && !guardado && firma() != firmaInicial
 
     /** Validación del formulario; claves = nombre del campo. */
@@ -211,21 +231,30 @@ data class EventFormState(
     }
 }
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class EventFormViewModel(
     private val repository: AdminRepository,
     campus: CampusRepository,
+    mapa: MapFileStorage,
     private val eventoId: String?,
 ) : ViewModel() {
     private val _state = MutableStateFlow(EventFormState())
     val state: StateFlow<EventFormState> = _state.asStateFlow()
-    val edificios: StateFlow<List<Edificio>> = campus.edificios().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    /** Catálogo de edificios (se carga desde el inicio: el lugar elegido en el mapa se liga a uno). */
+    private val edificios: StateFlow<List<Edificio>> = campus.edificios().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    /** Lugares del mapa del campus que se pueden elegir (vacío si el mapa no está instalado). */
+    val lugares: StateFlow<List<OpcionLugarEvento>> = combine(
+        campus.edificios(),
+        mapa.instalado.mapLatest { mapa.leerDatos() },
+    ) { catalogo, datos -> datos?.let { LugaresEvento.opciones(it, catalogo.map(Edificio::id)) }.orEmpty() }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     init {
         viewModelScope.launch {
             val e = eventoId?.let { repository.evento(it).first() }
             val edificio = e?.let { ev -> campus.edificio(ev.edificioId).first() }
             val inicial = if (e == null) EventFormState(cargando = false)
-            else EventFormState(false, e.id, e.titulo, e.categoria, e.tipo, e.descripcion, edificio, e.lugar, e.inicio.toLocalDate(), e.inicio.toLocalTime(), e.fin.toLocalTime())
+            else EventFormState(false, e.id, e.titulo, e.categoria, e.tipo, e.descripcion, edificio, e.elementoId, e.lugar, e.inicio.toLocalDate(), e.inicio.toLocalTime(), e.fin.toLocalTime())
             _state.value = inicial.copy(firmaInicial = inicial.firma())
         }
     }
@@ -235,7 +264,9 @@ class EventFormViewModel(
     fun onCategoria(c: CategoriaEvento) = upd("categoria") { it.copy(categoria = c) }
     fun onTipo(t: String) = upd("tipo") { it.copy(tipo = t) }
     fun onDescripcion(t: String) = upd("descripcion") { it.copy(descripcion = t) }
-    fun onEdificio(e: Edificio) = upd("edificio") { it.copy(edificio = e, lugar = it.lugar.ifBlank { e.nombre }) }
+    fun onLugarMapa(o: OpcionLugarEvento) = upd("edificio") {
+        it.copy(edificio = edificios.value.firstOrNull { e -> e.id == o.edificioCatalogo } ?: it.edificio, elementoId = o.elementoId, lugar = o.lugar)
+    }
     fun onLugar(t: String) = upd("lugar") { it.copy(lugar = t) }
     fun onFecha(d: LocalDate) = upd("fecha") { it.copy(fecha = d) }
     fun onInicio(t: LocalTime) = upd("inicio") { it.copy(inicio = t) }
@@ -249,7 +280,7 @@ class EventFormViewModel(
         viewModelScope.launch {
             repository.guardarEvento(
                 EventoEditable(s.id, s.titulo, s.categoria!!, s.tipo, s.descripcion, s.edificio!!.id, s.lugar.ifBlank { s.edificio.nombre },
-                    s.fecha!!.atTime(s.inicio!!), s.fecha.atTime(s.fin!!)),
+                    s.fecha!!.atTime(s.inicio!!), s.fecha.atTime(s.fin!!), s.elementoId),
             )
             _state.update { it.copy(guardando = false, guardado = true) }
         }
@@ -259,9 +290,10 @@ class EventFormViewModel(
 /** «Eventos Admin Crear/Editar». */
 @Composable
 fun EventFormScreen(eventoId: String?, onBack: () -> Unit) {
-    val vm = mapitaViewModel(key = "evento-form-$eventoId") { c, _ -> EventFormViewModel(c.adminRepository, c.campusRepository, eventoId) }
+    val vm = mapitaViewModel(key = "evento-form-$eventoId") { c, _ -> EventFormViewModel(c.adminRepository, c.campusRepository, c.mapFileStorage, eventoId) }
     val s by vm.state.collectAsStateWithLifecycle()
-    val edificios by vm.edificios.collectAsStateWithLifecycle()
+    val lugares by vm.lugares.collectAsStateWithLifecycle()
+    var elegirLugar by rememberSaveable { mutableStateOf(false) }
     var descartar by rememberSaveable { mutableStateOf(false) }
     val editando = eventoId != null
     val err: @Composable (String) -> String? = { campo -> s.errores[campo]?.let { stringResource(it) } }
@@ -280,7 +312,12 @@ fun EventFormScreen(eventoId: String?, onBack: () -> Unit) {
                 MapitaTextField(s.titulo, vm::onTitulo, stringResource(R.string.evadm_field_title), leadingIcon = Icons.Outlined.Title, errorMessage = err("titulo"), maxLength = 80)
                 MapitaDropdownField(stringResource(R.string.mapadm_category), CategoriaEvento.entries, s.categoria, vm::onCategoria, { stringResource(it.etiqueta) }, errorMessage = err("categoria"))
                 MapitaTextField(s.tipo, vm::onTipo, stringResource(R.string.evadm_field_type), placeholder = stringResource(R.string.evadm_field_type_ph), errorMessage = err("tipo"), maxLength = 30)
-                MapitaDropdownField(stringResource(R.string.evadm_field_building), edificios, s.edificio, vm::onEdificio, { it.nombre }, errorMessage = err("edificio"))
+                CampoLugarMapa(
+                    seleccion = s.elementoId?.let { id -> lugares.firstOrNull { it.elementoId == id } },
+                    sinMapa = s.edificio?.nombre,
+                    error = err("edificio"),
+                    onClick = { elegirLugar = true },
+                )
                 MapitaTextField(s.lugar, vm::onLugar, stringResource(R.string.evadm_field_place), leadingIcon = Icons.Outlined.Place, placeholder = stringResource(R.string.evadm_field_place_ph), maxLength = 80)
                 MapitaDateField(stringResource(R.string.evadm_field_date), s.fecha, vm::onFecha, errorMessage = err("fecha"), minDate = minOf(LocalDate.now(), s.fecha ?: LocalDate.now()), maxDate = LocalDate.now().plusYears(1))
                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
@@ -293,6 +330,10 @@ fun EventFormScreen(eventoId: String?, onBack: () -> Unit) {
         }
     }
 
+    if (elegirLugar) {
+        SelectorLugarMapa(lugares, onElegir = { vm.onLugarMapa(it); elegirLugar = false }, onCerrar = { elegirLugar = false })
+    }
+
     if (descartar) {
         MapitaDialog(
             title = stringResource(R.string.discard_title),
@@ -303,5 +344,73 @@ fun EventFormScreen(eventoId: String?, onBack: () -> Unit) {
             dismissLabel = stringResource(R.string.discard_keep),
             onDismiss = { descartar = false },
         )
+    }
+}
+
+// ─────────────────────────────── Lugar en el mapa ───────────────────────────────
+
+/** Campo «Lugar en el mapa»: muestra el lugar elegido y abre el selector al tocarlo. */
+@Composable
+private fun CampoLugarMapa(seleccion: OpcionLugarEvento?, sinMapa: String?, error: String?, onClick: () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+        OutlinedCard(
+            onClick = onClick,
+            modifier = Modifier.fillMaxWidth(),
+            border = BorderStroke(1.dp, if (error != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.outline),
+        ) {
+            Row(Modifier.padding(Spacing.md), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
+                Icon(Icons.Outlined.Map, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.evadm_field_map_place), style = MaterialTheme.typography.labelMedium, color = MapitaTheme.colors.textSecondary)
+                    Text(
+                        seleccion?.titulo ?: sinMapa ?: stringResource(R.string.evadm_map_place_choose),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = if (seleccion == null && sinMapa == null) MapitaTheme.colors.textSecondary else MaterialTheme.colorScheme.onSurface,
+                    )
+                    seleccion?.detalle?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MapitaTheme.colors.textSecondary) }
+                }
+                Text(stringResource(R.string.evadm_map_place_change), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+            }
+        }
+        error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(start = Spacing.md)) }
+    }
+}
+
+/** Lista de lugares del mapa con búsqueda, en un diálogo a pantalla casi completa. */
+@Composable
+private fun SelectorLugarMapa(lugares: List<OpcionLugarEvento>, onElegir: (OpcionLugarEvento) -> Unit, onCerrar: () -> Unit) {
+    var consulta by rememberSaveable { mutableStateOf("") }
+    val filtrados = remember(lugares, consulta) { LugaresEvento.filtrar(lugares, consulta) }
+    Dialog(onDismissRequest = onCerrar, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Surface(Modifier.fillMaxWidth(0.94f).fillMaxHeight(0.85f), shape = MaterialTheme.shapes.large, tonalElevation = 3.dp) {
+            Column(Modifier.padding(Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.evadm_map_place_title), style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+                    IconButton(onClick = onCerrar) { Icon(Icons.Outlined.Close, contentDescription = stringResource(R.string.action_cancel)) }
+                }
+                MapitaTextField(consulta, { consulta = it }, stringResource(R.string.evadm_map_place_search), leadingIcon = Icons.Outlined.Search, imeAction = ImeAction.Search)
+                if (lugares.isEmpty()) {
+                    Text(stringResource(R.string.evadm_map_place_no_map), style = MaterialTheme.typography.bodyMedium, color = MapitaTheme.colors.textSecondary)
+                } else if (filtrados.isEmpty()) {
+                    Text(stringResource(R.string.evadm_map_place_none), style = MaterialTheme.typography.bodyMedium, color = MapitaTheme.colors.textSecondary)
+                }
+                LazyColumn(Modifier.fillMaxWidth().weight(1f)) {
+                    items(filtrados, key = { it.elementoId }) { o ->
+                        Row(
+                            Modifier.fillMaxWidth().clickable { onElegir(o) }.padding(vertical = Spacing.sm),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+                        ) {
+                            Icon(Icons.Outlined.Place, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
+                            Column(Modifier.weight(1f)) {
+                                Text(o.titulo, style = MaterialTheme.typography.bodyLarge)
+                                Text(o.detalle, style = MaterialTheme.typography.bodySmall, color = MapitaTheme.colors.textSecondary)
+                            }
+                        }
+                        HorizontalDivider()
+                    }
+                }
+            }
+        }
     }
 }

@@ -84,9 +84,12 @@ import mx.edu.ita.mapita.navigation.PerfilRoute
 import mx.edu.ita.mapita.navigation.ReportesRoute
 import mx.edu.ita.mapita.navigation.TopLevelDestination
 import mx.edu.ita.mapita.navigation.ContactoRoute
+import mx.edu.ita.mapita.navigation.CreditosRoute
+import mx.edu.ita.mapita.feature.creditos.CreditosScreen
 import mx.edu.ita.mapita.navigation.EstadisticasRoute
 import mx.edu.ita.mapita.navigation.LegalRoute
 import mx.edu.ita.mapita.navigation.MapaRoute
+import mx.edu.ita.mapita.feature.mapa.DestinoMapa
 import mx.edu.ita.mapita.navigation.ValorarRoute
 import mx.edu.ita.mapita.feature.contact.ContactScreen
 import mx.edu.ita.mapita.feature.legal.LegalScreen
@@ -211,7 +214,7 @@ fun MainScaffold(
                     onVerSalon = verUbicacion,
                     onBuscar = { nav.navigate(BusquedaRoute) { launchSingleTop = true } },
                     onAjustes = { nav.navigate(AjustesRoute) { launchSingleTop = true } },
-                    onMapa = { nav.navigate(MapaRoute) { launchSingleTop = true } },
+                    onMapa = { nav.navigate(MapaRoute()) { launchSingleTop = true } },
                 )
             }
             composable<PanelRoute> {
@@ -277,13 +280,19 @@ fun MainScaffold(
             // ── Niveles 2–3 ──
             composable<UbicacionRoute>(enterTransition = { slideIn() }, popExitTransition = { slideOut() }) { entry ->
                 val r = entry.toRoute<UbicacionRoute>()
-                LocationScreen(edificioId = r.edificioId, salonId = r.salonId, onBack = { nav.popBackStack() })
+                LocationScreen(
+                    edificioId = r.edificioId, salonId = r.salonId, onBack = { nav.popBackStack() },
+                    onComoLlegar = { edificio, salon -> nav.navigate(MapaRoute(edificio, salon)) { launchSingleTop = true } },
+                )
             }
             composable<EventoDetalleRoute>(enterTransition = { slideIn() }, popExitTransition = { slideOut() }) { entry ->
                 EventDetailScreen(
                     eventoId = entry.toRoute<EventoDetalleRoute>().eventoId,
                     onBack = { nav.popBackStack() },
-                    onComoLlegar = { verUbicacion(it, null) },
+                    onComoLlegar = { e ->
+                        if (e.elementoId != null) nav.navigate(MapaRoute(elementoId = e.elementoId, conRuta = true)) { launchSingleTop = true }
+                        else verUbicacion(e.edificioId, null)
+                    },
                 )
             }
             composable<PaseListaRoute>(enterTransition = { slideIn() }, popExitTransition = { slideOut() }) { entry ->
@@ -339,6 +348,7 @@ fun MainScaffold(
                     onElegir = { edificio, salon ->
                         nav.navigate(UbicacionRoute(edificio, salon)) { popUpTo<BusquedaRoute> { inclusive = false } }
                     },
+                    onElegirLugar = { id -> nav.navigate(MapaRoute(elementoId = id)) { popUpTo<BusquedaRoute> { inclusive = false } } },
                 )
             }
             composable<AjustesRoute>(enterTransition = { slideIn() }, popExitTransition = { slideOut() }) {
@@ -353,6 +363,9 @@ fun MainScaffold(
             composable<ValorarRoute>(enterTransition = { slideIn() }, popExitTransition = { slideOut() }) {
                 RateAppScreen(rol = sesion.rol, usuarioId = sesion.usuario?.id, onBack = { nav.popBackStack() })
             }
+            composable<CreditosRoute>(enterTransition = { slideIn() }, popExitTransition = { slideOut() }) {
+                CreditosScreen(onBack = { nav.popBackStack() })
+            }
             composable<EstadisticasRoute>(enterTransition = { slideIn() }, popExitTransition = { slideOut() }) {
                 StatsScreen(alumnoId = alumnoId, onBack = { nav.popBackStack() })
             }
@@ -363,8 +376,17 @@ fun MainScaffold(
                     onAyudaCompleta = { nav.navigate(AyudaRoute) { launchSingleTop = true } },
                 )
             }
-            composable<MapaRoute>(enterTransition = { slideIn() }, popExitTransition = { slideOut() }) {
-                MapaCampusScreen(onBack = { nav.popBackStack() }, onBuscar = { nav.navigate(BusquedaRoute) { launchSingleTop = true } })
+            composable<MapaRoute>(enterTransition = { slideIn() }, popExitTransition = { slideOut() }) { entry ->
+                val r = entry.toRoute<MapaRoute>()
+                MapaCampusScreen(
+                    onBack = { nav.popBackStack() },
+                    onBuscar = { nav.navigate(BusquedaRoute) { launchSingleTop = true } },
+                    destino = when {
+                        r.elementoId != null -> DestinoMapa(elementoId = r.elementoId, conRuta = r.conRuta)
+                        r.edificioId != null -> DestinoMapa(r.edificioId, r.salonNombre)
+                        else -> null
+                    },
+                )
             }
             composable<JustificanteNuevoRoute>(enterTransition = { slideIn() }, popExitTransition = { slideOut() }) {
                 if (alumnoId != null) ExcuseFormScreen(alumnoId = alumnoId, onBack = { nav.popBackStack() })

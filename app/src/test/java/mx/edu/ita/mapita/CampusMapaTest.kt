@@ -4,6 +4,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import mx.edu.ita.mapita.core.map.CampusGeoJson
 import mx.edu.ita.mapita.core.map.CampusMapStyle
 import mx.edu.ita.mapita.core.map.CampusMapaDatos
 import mx.edu.ita.mapita.core.map.ColoresMapa
@@ -45,27 +46,35 @@ class CampusMapaTest {
     }
 
     @Test fun `el estilo es offline y levanta los edificios por pisos`() {
-        val estilo = Json.parseToJsonElement(CampusMapStyle.json(mini, ColoresMapa.CLARO)).jsonObject
+        val estilo = Json.parseToJsonElement(CampusMapStyle.json(mini, null, ColoresMapa.CLARO)).jsonObject
         val fuentes = estilo.getValue("sources").jsonObject
-        assertEquals(setOf(CampusMapStyle.FUENTE), fuentes.keys)
+        assertEquals(setOf(CampusMapStyle.FUENTE, CampusMapStyle.FUENTE_MODELOS, CampusMapStyle.FUENTE_RUTA, CampusMapStyle.FUENTE_DESTINO, CampusMapStyle.FUENTE_UBICACION), fuentes.keys)
         assertEquals("geojson", fuentes.getValue(CampusMapStyle.FUENTE).jsonObject.getValue("type").jsonPrimitive.content)
         assertTrue("sin teselas, tipografías ni sprites remotos", listOf("glyphs", "sprite").none { it in estilo })
         val capas = estilo.getValue("layers").jsonArray.map { it.jsonObject }
         val ids = capas.map { it.getValue("id").jsonPrimitive.content }
         (CampusMapStyle.CAPAS_TOCABLES + CampusMapStyle.CAPAS_SELECCION).forEach { assertTrue(it, it in ids) }
-        assertTrue(capas.none { it.getValue("type").jsonPrimitive.content == "symbol" })
-        val edificios = capas.first { it.getValue("id").jsonPrimitive.content == "edificios" }
+        // Único symbol: el pin del destino, solo icono (sin text-field, que exigiría tipografías remotas).
+        val simbolos = capas.filter { it.getValue("type").jsonPrimitive.content == "symbol" }
+        assertEquals(listOf(CampusMapStyle.CAPA_DESTINO), simbolos.map { it.getValue("id").jsonPrimitive.content })
+        assertTrue(simbolos.none { "text-field" in it.toString() })
+        val edificios = capas.first { it.getValue("id").jsonPrimitive.content == CampusMapStyle.CAPA_EDIFICIOS }
         assertEquals("fill-extrusion", edificios.getValue("type").jsonPrimitive.content)
         assertTrue("pisos" in edificios.getValue("paint").toString())
     }
 
-    @Test fun `el mapa etiquetado del campus se puede dibujar`() {
-        val archivo = listOf("src/main/assets/mapa/campus_ita.geojson", "app/src/main/assets/mapa/campus_ita.geojson")
+    @Test fun `el mapa etiquetado del campus se puede dibujar y es valido`() {
+        val archivo = listOf("src/main/assets/mapa/campus_etiquetado.geojson", "app/src/main/assets/mapa/campus_etiquetado.geojson")
             .map(::File).firstOrNull { it.exists() } ?: return
-        val d = CampusMapaDatos.leer(archivo.readText())!!
-        assertEquals(133, d.elementos.size)
+        val texto = archivo.readText()
+        val d = CampusMapaDatos.leer(texto)!!
+        assertEquals(916, d.elementos.size)
         val l = d.limites!!
         assertTrue("el campus está en Aguascalientes", l.oeste in -102.4..-102.2 && l.norte in 21.8..22.0)
-        CampusMapStyle.json(archivo.readText(), ColoresMapa.OSCURO)
+        val r = CampusGeoJson.revisar(texto)
+        assertTrue(r.errores.joinToString(), r.esValido)
+        assertTrue("hay aulas y escaleras", d.espacios.count { it.tipo == "salon" } > 50 && d.espacios.any { it.tipo == "escalera" })
+        assertTrue("hay accesos para iniciar rutas", d.accesos.isNotEmpty())
+        CampusMapStyle.json(texto, null, ColoresMapa.OSCURO)
     }
 }

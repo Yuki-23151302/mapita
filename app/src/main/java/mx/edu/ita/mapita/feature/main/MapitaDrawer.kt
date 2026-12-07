@@ -15,6 +15,7 @@ import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.ContactMail
 import androidx.compose.material.icons.outlined.Gavel
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Map
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.StarRate
@@ -43,6 +44,7 @@ import mx.edu.ita.mapita.core.designsystem.theme.Spacing
 import mx.edu.ita.mapita.navigation.AjustesRoute
 import mx.edu.ita.mapita.navigation.AyudaRoute
 import mx.edu.ita.mapita.navigation.ContactoRoute
+import mx.edu.ita.mapita.navigation.CreditosRoute
 import mx.edu.ita.mapita.navigation.EstadisticasRoute
 import mx.edu.ita.mapita.navigation.LegalRoute
 import mx.edu.ita.mapita.navigation.MapaRoute
@@ -51,13 +53,14 @@ import mx.edu.ita.mapita.navigation.ValorarRoute
 
 /** Destinos secundarios del panel de navegación (arquitectura de información). */
 private enum class DestinoMenu(val icon: ImageVector, val label: Int, val route: Any) {
-    MAPA(Icons.Outlined.Map, R.string.drawer_map, MapaRoute),
+    MAPA(Icons.Outlined.Map, R.string.drawer_map, MapaRoute()),
     ESTADISTICAS(Icons.Outlined.BarChart, R.string.drawer_stats, EstadisticasRoute),
     CONTACTO(Icons.Outlined.ContactMail, R.string.drawer_contact, ContactoRoute),
     VALORAR(Icons.Outlined.StarRate, R.string.drawer_rate, ValorarRoute),
     LEGAL(Icons.Outlined.Gavel, R.string.drawer_legal, LegalRoute(0)),
     AYUDA(Icons.AutoMirrored.Outlined.HelpOutline, R.string.drawer_help, AyudaRoute),
     AJUSTES(Icons.Outlined.Settings, R.string.drawer_settings, AjustesRoute),
+    CREDITOS(Icons.Outlined.Info, R.string.credits_title, CreditosRoute),
 }
 
 /**

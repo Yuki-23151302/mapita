@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import mx.edu.ita.mapita.core.map.LugarMapa
 import mx.edu.ita.mapita.core.model.CategoriaUbicacion
 import mx.edu.ita.mapita.core.model.Clase
 import mx.edu.ita.mapita.core.model.Edificio
@@ -16,7 +17,8 @@ import java.text.Normalizer
 
 private val Context.searchStore: DataStore<Preferences> by preferencesDataStore(name = "busquedas")
 
-enum class TipoResultado { EDIFICIO, SALON, CLASE }
+/** LUGAR: salón, laboratorio, oficina, baño, acceso, cafetería, servicio, carrera o edificio tomado del mapa del campus. */
+enum class TipoResultado { EDIFICIO, SALON, CLASE, LUGAR }
 
 /** Sugerencia del buscador («Buscar clase, salón o edificio»). */
 data class ResultadoBusqueda(
@@ -50,6 +52,7 @@ object MotorBusqueda {
         edificios: List<Edificio>,
         salones: List<Salon>,
         clases: List<Clase>,
+        lugares: List<LugarMapa> = emptyList(),
         limite: Int = 30,
     ): List<ResultadoBusqueda> {
         val q = normalizar(texto)
@@ -72,8 +75,17 @@ object MotorBusqueda {
                 val e = porId[s.edificioId]
                 add(ResultadoBusqueda(TipoResultado.SALON, s.id, s.edificioId, s.id, s.nombre, e?.nombre ?: s.edificioId, e?.categoria, s.piso))
             }
+            // Lugares del mapa: con categoría elegida se listan todos los de esa categoría; con
+            // texto, los que coinciden (también por el nombre de la categoría: «baños», «acceso»).
+            lugares.filter { l ->
+                (categoria == null || l.categoria == categoria) && (categoria != null || q.isNotEmpty()) &&
+                    coincide(q, l.nombre, l.edificioNombre, l.id, l.categoria?.clave, *l.claves.toTypedArray())
+            }.distinctBy { if (categoria == null) it.id else it.id + it.categoria }.forEach { l ->
+                add(ResultadoBusqueda(TipoResultado.LUGAR, l.id, l.edificioId.orEmpty(), null, l.nombre, l.edificioNombre.orEmpty(), l.categoria, l.piso))
+            }
         }
-        return resultados.take(limite)
+        // Con una categoría elegida se muestran todos sus lugares (los baños del campus son más de 30).
+        return resultados.take(if (categoria != null) maxOf(limite, 100) else limite)
     }
 }
 

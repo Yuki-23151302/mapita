@@ -40,6 +40,14 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.mapLatest
+import androidx.compose.material.icons.outlined.Place
+import mx.edu.ita.mapita.core.map.LugarMapa
+import mx.edu.ita.mapita.core.map.LugaresMapa
+import mx.edu.ita.mapita.core.map.BuscadorCampus
+import mx.edu.ita.mapita.core.map.MapFileStorage
+import mx.edu.ita.mapita.core.model.Edificio
+import mx.edu.ita.mapita.core.model.Salon
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -83,6 +91,7 @@ class SearchViewModel(
     academico: AcademicRepository,
     docente: TeacherRepository,
     private val busquedas: SearchRepository,
+    mapa: MapFileStorage,
     usuarioId: String?,
     rol: Rol,
 ) : ViewModel() {
@@ -93,10 +102,23 @@ class SearchViewModel(
         usuarioId != null && rol == Rol.MAESTRO -> docente.clasesDeDocente(usuarioId)
         else -> flowOf(emptyList<Clase>())
     }
-    private val datos = combine(campus.edificios(), campus.todosLosSalones(), clases) { e, s, c -> Triple(e, s, c) }
+    /** Mapa instalado (o el incluido en la app): de él salen los lugares y los salones dibujados. */
+    private val mapaDatos = mapa.instalado.mapLatest { mapa.leerDatos() }
+    private val datos = combine(campus.edificios(), campus.todosLosSalones(), clases, mapaDatos) { e, s, c, m ->
+        if (m == null) return@combine Datos(e, s, c, emptyList())
+        // Misma búsqueda que la barra del mapa: salones, laboratorios, oficinas y edificios dibujados,
+        // además de baños, accesos, cafeterías, servicios y carreras.
+        val lugares = LugaresMapa.lugares(m) + LugaresMapa.espaciosBuscables(m, e.map(Edificio::id))
+        // Un salón del catálogo que ya está dibujado (CCB, Aula 12…) sale una vez: el del mapa, que abre su ubicación exacta.
+        val buscador = BuscadorCampus(m)
+        val salones = s.filter { salon -> buscador.resolver(salon.edificioId, salon.nombre)?.espacioId == null }
+        Datos(e, salones, c, lugares)
+    }
 
-    val state: StateFlow<SearchUiState> = combine(texto, categoria, datos, busquedas.recientes) { t, cat, (e, s, c), rec ->
-        SearchUiState(t, cat, MotorBusqueda.buscar(t, cat, e, s, c), rec)
+    private data class Datos(val edificios: List<Edificio>, val salones: List<Salon>, val clases: List<Clase>, val lugares: List<LugarMapa>)
+
+    val state: StateFlow<SearchUiState> = combine(texto, categoria, datos, busquedas.recientes) { t, cat, d, rec ->
+        SearchUiState(t, cat, MotorBusqueda.buscar(t, cat, d.edificios, d.salones, d.clases, d.lugares), rec)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SearchUiState())
 
     fun onTexto(t: String) { texto.value = t }
@@ -116,15 +138,19 @@ fun SearchScreen(
     rol: Rol,
     onBack: () -> Unit,
     onElegir: (edificioId: String, salonId: String?) -> Unit,
+    onElegirLugar: (elementoId: String) -> Unit,
 ) {
     val vm = mapitaViewModel(key = "buscar-$usuarioId") { c, _ ->
-        SearchViewModel(c.campusRepository, c.academicRepository, c.teacherRepository, c.searchRepository, usuarioId, rol)
+        SearchViewModel(c.campusRepository, c.academicRepository, c.teacherRepository, c.searchRepository, c.mapFileStorage, usuarioId, rol)
     }
     val state by vm.state.collectAsStateWithLifecycle()
     val foco = remember { FocusRequester() }
     LaunchedEffect(Unit) { foco.requestFocus() }
 
-    val elegir: (ResultadoBusqueda) -> Unit = { vm.elegir(it); onElegir(it.edificioId, it.salonId) }
+    val elegir: (ResultadoBusqueda) -> Unit = {
+        vm.elegir(it)
+        if (it.tipo == TipoResultado.LUGAR) onElegirLugar(it.id) else onElegir(it.edificioId, it.salonId)
+    }
 
     Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars).imePadding()) {
         MapitaOfflineBanner(visible = !LocalEnLinea.current)
@@ -186,6 +212,9 @@ private fun ResultRow(r: ResultadoBusqueda, reciente: Boolean, onClick: () -> Un
                         reciente -> Icons.Outlined.History
                         r.tipo == TipoResultado.CLASE -> Icons.Outlined.CalendarMonth
                         r.tipo == TipoResultado.SALON -> Icons.Outlined.MeetingRoom
+                        r.tipo == TipoResultado.LUGAR && r.categoria in ESPACIOS_INTERIORES -> Icons.Outlined.MeetingRoom
+                        r.tipo == TipoResultado.LUGAR && r.categoria == null -> Icons.Outlined.Apartment
+                        r.tipo == TipoResultado.LUGAR -> Icons.Outlined.Place
                         else -> Icons.Outlined.Apartment
                     },
                     contentDescription = null,
@@ -198,6 +227,11 @@ private fun ResultRow(r: ResultadoBusqueda, reciente: Boolean, onClick: () -> Un
                             TipoResultado.CLASE -> stringResource(R.string.search_your_class, r.subtitulo)
                             TipoResultado.SALON -> stringResource(R.string.search_room, r.subtitulo, Formatos.piso(r.numero ?: 0))
                             TipoResultado.EDIFICIO -> stringResource(R.string.search_building, r.categoria?.let { stringResource(it.etiqueta) }.orEmpty(), r.numero ?: 1)
+                            TipoResultado.LUGAR -> listOfNotNull(
+                                r.categoria?.let { stringResource(it.etiqueta) },
+                                r.subtitulo.takeIf { it.isNotBlank() },
+                                r.numero?.let { stringResource(R.string.map_floor, it) },
+                            ).joinToString(" · ")
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = MapitaTheme.colors.textSecondary,
@@ -210,3 +244,6 @@ private fun ResultRow(r: ResultadoBusqueda, reciente: Boolean, onClick: () -> Un
         }
     }
 }
+
+/** Lugares del mapa que son un cuarto (se muestran con el icono de salón). */
+private val ESPACIOS_INTERIORES = setOf(CategoriaUbicacion.AULAS, CategoriaUbicacion.LABORATORIOS, CategoriaUbicacion.OFICINAS)

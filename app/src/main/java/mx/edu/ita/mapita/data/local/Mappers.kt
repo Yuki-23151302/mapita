@@ -37,7 +37,7 @@ fun ClaseDetalleRow.toModel() = Clase(
     estado = estado,
 )
 
-fun EventoEntity.toModel() = Evento(id, titulo, categoria, tipo, descripcion, edificioId, lugar, inicio, fin, imagen)
+fun EventoEntity.toModel() = Evento(id, titulo, categoria, tipo, descripcion, edificioId, lugar, inicio, fin, imagen, elementoId)
 
 fun SeguimientoReporteEntity.toModel() = SeguimientoReporte(estado, fecha, nota)
 

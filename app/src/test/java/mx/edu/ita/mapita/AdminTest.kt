@@ -91,7 +91,7 @@ class AdminTest {
             .map(::File).firstOrNull { it.exists() } ?: return
         val r = CampusGeoJson.revisar(archivo.readText())
         assertTrue(r.errores.toString(), r.esValido)
-        assertEquals(56, r.edificios)
+        assertEquals(54, r.edificios)
     }
 
     @Test fun `archivos que no son GeoJSON se rechazan`() {

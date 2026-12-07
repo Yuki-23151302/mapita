@@ -181,20 +181,45 @@ class DatabaseSeeder(
 
     // ─────────────────────────────── Eventos ───────────────────────────────
 
-    private fun eventos() = listOf(
-        EventoEntity("ev-1", "Taller de Kotlin y Jetpack Compose", CategoriaEvento.TIC, "Taller",
-            "Construye tu primera app nativa para Android con Kotlin y Compose. Trae tu laptop con Android Studio instalado.",
-            "L-2", "Edificio L-2 · Aula 61", hoy.plusDays(2).atTime(10, 0), hoy.plusDays(2).atTime(13, 0), null),
-        EventoEntity("ev-2", "Conferencia: Internet de las Cosas en el campus", CategoriaEvento.ELECTRONICA, "Conferencia",
-            "Sensores, beacons BLE y redes inalámbricas aplicados a un campus inteligente.",
-            "LM", "Edificio LM · Laboratorio de Mecatrónica", hoy.plusDays(5).atTime(12, 0), hoy.plusDays(5).atTime(14, 0), null),
-        EventoEntity("ev-3", "Feria de Emprendimiento ITA", CategoriaEvento.ADMINISTRACION, "Feria",
-            "Proyectos de emprendimiento de los estudiantes de Ingeniería en Gestión Empresarial y Administración.",
-            "EXP", "Explanada Principal", hoy.plusDays(9).atTime(9, 0), hoy.plusDays(9).atTime(15, 0), null),
-        EventoEntity("ev-4", "Torneo relámpago de fútbol", CategoriaEvento.DEPORTIVO, "Torneo",
-            "Inscribe a tu equipo en la coordinación de deportes. Cupo limitado a 16 equipos.",
-            "D-3", "Deportes D-3 · Cancha de fútbol", hoy.plusDays(12).atTime(16, 0), hoy.plusDays(12).atTime(19, 0), null),
-    )
+    private fun eventos() = eventosDePrueba(hoy)
+
+    /**
+     * Si la cartelera no tiene eventos próximos (los de ejemplo se fechan al sembrar y con el
+     * tiempo quedan en el pasado), vuelve a publicar los de prueba a partir de hoy. Devuelve los
+     * que insertó para subirlos también a Firestore.
+     */
+    suspend fun asegurarEventosDePrueba(ahora: LocalDateTime = LocalDateTime.now()): List<EventoEntity> {
+        if (db.eventoDao().contarProximos(ahora) > 0) return emptyList()
+        val eventos = eventosDePrueba(ahora.toLocalDate())
+        db.eventoDao().insertarTodos(eventos)
+        return eventos
+    }
+
+    /** Eventos de prueba con su lugar exacto en el mapa ([EventoEntity.elementoId]) para probar la ruta. */
+    private fun eventosDePrueba(dia: LocalDate): List<EventoEntity> {
+        fun ev(id: String, titulo: String, cat: CategoriaEvento, tipo: String, desc: String, edificio: String, lugar: String, elemento: String, dias: Long, de: Int, a: Int) =
+            EventoEntity(id, titulo, cat, tipo, desc, edificio, lugar, dia.plusDays(dias).atTime(de, 0), dia.plusDays(dias).atTime(a, 0), null, elemento)
+        return listOf(
+            ev("ev-1", "Taller de Kotlin y Jetpack Compose", CategoriaEvento.TIC, "Taller",
+                "Construye tu primera app nativa para Android con Kotlin y Compose. Trae tu laptop con Android Studio instalado.",
+                "L-10", "Edificio L10 · CCB Aula B", "salon_L10_102", 1, 10, 13),
+            ev("ev-2", "Conferencia: Internet de las Cosas en el campus", CategoriaEvento.ELECTRONICA, "Conferencia",
+                "Sensores, beacons BLE y redes inalámbricas aplicados a un campus inteligente.",
+                "L-9", "Edificio L9 · LRA Lab. Redes A", "lab_L9_101", 2, 12, 14),
+            ev("ev-3", "Feria de Emprendimiento ITA", CategoriaEvento.ADMINISTRACION, "Feria",
+                "Proyectos de emprendimiento de los estudiantes de Ingeniería en Gestión Empresarial y Administración.",
+                "EXP", "Bancas (TICs)", "poi_bancas_tics", 4, 9, 15),
+            ev("ev-4", "Torneo relámpago de fútbol", CategoriaEvento.DEPORTIVO, "Torneo",
+                "Inscribe a tu equipo en la coordinación de deportes. Cupo limitado a 16 equipos.",
+                "D-4", "Deportes D4 · Campo de fútbol", "cancha_D4_01", 6, 16, 19),
+            ev("ev-5", "Semana de la lectura", CategoriaEvento.CULTURAL, "Exposición",
+                "Préstamo exprés, intercambio de libros y lectura en voz alta en la biblioteca.",
+                "H", "Edificio H · Biblioteca", "edificio_H", 3, 10, 14),
+            ev("ev-6", "Plática de servicio social", CategoriaEvento.INSTITUCIONAL, "Plática",
+                "Requisitos, convocatoria y dependencias para liberar el servicio social.",
+                "A-6", "Edificio A6 · Aula 34", "salon_A6_134", 9, 11, 12),
+        )
+    }
 
     // ─────────────────────────────── Reportes ───────────────────────────────
 

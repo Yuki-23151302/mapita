@@ -3,6 +3,7 @@ package mx.edu.ita.mapita.feature.main
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
 import mx.edu.ita.mapita.feature.mapa.CampusMapa
+import mx.edu.ita.mapita.feature.mapa.DestinoMapa
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.material.icons.Icons
@@ -55,9 +56,9 @@ fun ComingSoonScreen(destino: TopLevelDestination) {
  * explica cómo conseguirlo y ofrece el buscador como alternativa.
  */
 @Composable
-fun MapaCampusScreen(onBack: () -> Unit, onBuscar: () -> Unit) {
+fun MapaCampusScreen(onBack: () -> Unit, onBuscar: () -> Unit, destino: DestinoMapa? = null) {
     MapitaScreen(title = stringResource(R.string.map_placeholder_title), onBack = onBack, contentWindowInsets = WindowInsets.statusBars) {
-        CampusMapa(modifier = Modifier.fillMaxSize()) {
+        CampusMapa(modifier = Modifier.fillMaxSize(), destino = destino) {
             MapitaEmptyState(
                 icon = Icons.Outlined.Map,
                 title = stringResource(R.string.map_placeholder_title),

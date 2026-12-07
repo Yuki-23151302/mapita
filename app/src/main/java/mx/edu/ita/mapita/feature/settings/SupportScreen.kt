@@ -39,6 +39,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
@@ -133,6 +134,14 @@ fun SupportScreen(onBack: () -> Unit, onContacto: () -> Unit = {}) {
                         Column {
                             Text(nombre, style = MaterialTheme.typography.titleSmall)
                             Text(stringResource(rol), style = MaterialTheme.typography.bodySmall, color = MapitaTheme.colors.brandMint)
+                        }
+                    }
+                    // Asociados al equipo (sin rol de desarrollo).
+                    val asociado = stringResource(R.string.team_role_associate)
+                    stringArrayResource(R.array.team_associates).forEach { nombre ->
+                        Column {
+                            Text(nombre, style = MaterialTheme.typography.titleSmall)
+                            Text(asociado, style = MaterialTheme.typography.bodySmall, color = MapitaTheme.colors.brandMint)
                         }
                     }
                 }

@@ -44,6 +44,8 @@ object CampusGeoJson {
 
     val TIPOS_AREA = setOf("area_verde", "area_descanso", "estacionamiento", "cancha", "zona_camino", "plaza")
     val TIPOS_CONEXION = setOf("escalera", "rampa", "elevador")
+    /** Espacios del plano de cada piso (manual maestro, Parte I). */
+    val TIPOS_INTERIOR = setOf("salon", "laboratorio", "oficina", "bano", "pasillo", "muro")
 
     /** Geometrías permitidas por `tipo`. */
     private val GEOMETRIA: Map<String, Set<String>> = buildMap {
@@ -54,7 +56,9 @@ object CampusGeoJson {
         put("cuarto", POLIGONO + "Point")
         put("ventana", LINEA + "Point")
         put("puerta", setOf("Point"))
-        TIPOS_CONEXION.forEach { put(it, LINEA + "Point") }
+        TIPOS_CONEXION.forEach { put(it, LINEA + POLIGONO + "Point") }
+        TIPOS_INTERIOR.forEach { put(it, POLIGONO) }
+        put("puerta_interior", setOf("Point"))
         put("ruta", LINEA)
         put("limite", LINEA + POLIGONO)
         put("poi", setOf("Point"))
@@ -62,7 +66,7 @@ object CampusGeoJson {
     val TIPOS: Set<String> get() = GEOMETRIA.keys
 
     /** Tipos que siempre pertenecen a un edificio y a un piso. */
-    private val DENTRO_DE_EDIFICIO = TIPOS_CONEXION + setOf("cuarto", "ventana")
+    private val DENTRO_DE_EDIFICIO = TIPOS_CONEXION + TIPOS_INTERIOR + setOf("cuarto", "ventana", "puerta_interior")
     private const val MAX_MENSAJES = 20
     private const val MAX_NOMBRES = 8
 
@@ -133,6 +137,7 @@ object CampusGeoJson {
                 }
                 "puerta" -> (edificio ?: cercano)?.let { conPuerta += it; referencias += ref to it }
                 in DENTRO_DE_EDIFICIO -> {
+                    if (tipo == "puerta_interior") edificio?.let { conPuerta += it }
                     if (edificio == null) errores += "$ref: un «$tipo» debe indicar su «edificio»."
                     if (piso == null || piso is JsonNull) errores += "$ref: un «$tipo» debe indicar su «piso»."
                     if (tipo in TIPOS_CONEXION) {

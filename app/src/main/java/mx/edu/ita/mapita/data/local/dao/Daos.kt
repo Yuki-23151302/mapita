@@ -297,6 +297,9 @@ interface EventoDao {
     @Query("SELECT * FROM evento")
     suspend fun lista(): List<EventoEntity>
 
+    @Query("SELECT COUNT(*) FROM evento WHERE fin >= :desde")
+    suspend fun contarProximos(desde: LocalDateTime): Int
+
     @Upsert suspend fun guardar(evento: EventoEntity)
     @Query("DELETE FROM evento WHERE id = :id") suspend fun eliminar(id: String)
     @Query("DELETE FROM evento") suspend fun eliminarTodos()

@@ -164,6 +164,8 @@ data class EventoEntity(
     val inicio: LocalDateTime,
     val fin: LocalDateTime,
     val imagen: String?,
+    /** Lugar exacto en el mapa del campus (`salon_A6_134`, `cancha_D4_01`…) para trazar la ruta. */
+    @ColumnInfo(name = "elemento_id") val elementoId: String? = null,
 )
 
 @Entity(

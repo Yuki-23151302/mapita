@@ -173,6 +173,8 @@ data class Evento(
     val inicio: LocalDateTime,
     val fin: LocalDateTime,
     val imagen: String? = null,
+    /** Lugar exacto en el mapa del campus; null en eventos que solo tienen edificio. */
+    val elementoId: String? = null,
 )
 
 // ──────────────────────────────── Reportes ────────────────────────────────

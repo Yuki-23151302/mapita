@@ -115,6 +115,11 @@ class AppContainer(context: Context) {
                 SincronizacionNube(database, sessionRepository, eventos, mapFileStorage, applicationScope).iniciar()
             }
         }
+        // Cartelera de prueba: si todos los eventos ya pasaron, se vuelven a publicar con fechas próximas.
+        applicationScope.launch {
+            datosListos.await()
+            seeder.asegurarEventosDePrueba().forEach { eventCloudSync?.publicar(it) }
+        }
         // Al recuperar la conexión se suben los reportes creados sin internet.
         applicationScope.launch {
             datosListos.await()

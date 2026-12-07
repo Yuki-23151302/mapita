@@ -190,7 +190,7 @@ private fun DateBlock(evento: Evento) {
 
 /** Detalle del evento con «Cómo Llegar» hacia el lugar (Figura A.10). */
 @Composable
-fun EventDetailScreen(eventoId: String, onBack: () -> Unit, onComoLlegar: (edificioId: String) -> Unit) {
+fun EventDetailScreen(eventoId: String, onBack: () -> Unit, onComoLlegar: (Evento) -> Unit) {
     val vm = mapitaViewModel(key = "evento-$eventoId") { c, _ -> EventDetailViewModel(c.eventRepository, eventoId) }
     val resultado by vm.evento.collectAsStateWithLifecycle()
 
@@ -211,7 +211,7 @@ fun EventDetailScreen(eventoId: String, onBack: () -> Unit, onComoLlegar: (edifi
 }
 
 @Composable
-private fun EventDetailContent(e: Evento, onComoLlegar: (String) -> Unit) {
+private fun EventDetailContent(e: Evento, onComoLlegar: (Evento) -> Unit) {
     Box(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), contentAlignment = Alignment.TopCenter) {
         Column(
             Modifier.widthIn(max = Sizing.ContentMaxWidth).fillMaxWidth().padding(Spacing.lg),
@@ -229,7 +229,7 @@ private fun EventDetailContent(e: Evento, onComoLlegar: (String) -> Unit) {
             }
             Text(stringResource(R.string.ev_description), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
             Text(e.descripcion, style = MaterialTheme.typography.bodyLarge)
-            MapitaButton(stringResource(R.string.action_how_to_get), onClick = { onComoLlegar(e.edificioId) }, style = MapitaButtonStyle.Secondary, leadingIcon = Icons.Outlined.Directions)
+            MapitaButton(stringResource(R.string.action_how_to_get), onClick = { onComoLlegar(e) }, style = MapitaButtonStyle.Secondary, leadingIcon = Icons.Outlined.Directions)
         }
     }
 }
