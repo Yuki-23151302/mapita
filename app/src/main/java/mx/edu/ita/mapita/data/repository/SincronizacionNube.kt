@@ -41,7 +41,7 @@ import java.time.LocalDateTime
  * | Todos (incluido invitado) | `eventos` | La cartelera se reemplaza por la de la nube (Admin → App). |
  * | Todos (incluido invitado) | `mapa/campus` | El mapa 3D se actualiza con el último GeoJSON que subió el administrador. |
  * | Administrador | `reportes` (todos) | Los reportes nuevos o actualizados aparecen en su panel (Alumno/Maestro → Admin). |
- * | Alumno / Maestro | `reportes` propios | El estado que asigna el administrador aparece en su seguimiento. |
+ * | Alumno / Maestro | `reportes` (todos) | Ven los reportes de la comunidad y el estado que asigna el administrador. |
  * | Alumno | `clases` de sus grupos | Cambio de salón (aviso «Cambio de Salón») y estado de la clase (Maestro → Alumnos). |
  * | Alumno | `asistencias` propias | Su pase de lista y sus estadísticas de asistencia. |
  * | Maestro | `asistencias` de hoy de sus clases | Los alumnos que registraron asistencia con el código QR. |
@@ -73,17 +73,18 @@ class SincronizacionNube(
                         snap.documentos.firstOrNull { it.first == MapaCampusDto.ID }?.second?.let { mapa.recibirDeNube(it.geojson, it.version) }
                     }
                 }
+                // Toda cuenta institucional ve los reportes de la comunidad y su seguimiento.
+                if (usuario != null && usuario.rol != Rol.INVITADO) {
+                    launch { persistente(FirestoreRemoto.reportes.observar()) { aplicarReportes(it) } }
+                }
                 when (usuario?.rol) {
-                    Rol.ADMINISTRADOR -> launch { persistente(FirestoreRemoto.reportes.observar()) { aplicarReportes(it) } }
                     Rol.ALUMNO -> {
-                        launch { persistente(FirestoreRemoto.reportes.observar { c -> c.whereEqualTo("autorCorreo", usuario.correo) }) { aplicarReportes(it) } }
                         launch { escucharClasesDeAlumno(usuario.id) }
                         launch {
                             persistente(FirestoreRemoto.asistencias.observar { c -> c.whereEqualTo("alumnoCorreo", usuario.correo) }) { aplicarAsistencias(it) }
                         }
                     }
                     Rol.MAESTRO -> {
-                        launch { persistente(FirestoreRemoto.reportes.observar { c -> c.whereEqualTo("autorCorreo", usuario.correo) }) { aplicarReportes(it) } }
                         launch {
                             persistente(
                                 FirestoreRemoto.asistencias.observar { c ->

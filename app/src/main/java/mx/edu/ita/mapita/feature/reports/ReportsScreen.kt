@@ -80,27 +80,41 @@ enum class FiltroReporte(@param:StringRes val etiqueta: Int, val estados: Set<Es
     fun incluye(r: Reporte) = estados == null || r.estado in estados
 }
 
+/** Alcance de la bandeja para alumnos y maestros: los reportes de toda la comunidad o solo los propios. */
+enum class AlcanceReporte(@param:StringRes val etiqueta: Int) {
+    TODOS(R.string.rep_scope_all),
+    MIOS(R.string.rep_scope_mine),
+}
+
 data class ReportsUiState(
     val cargando: Boolean = true,
+    val usuarioId: String = "",
+    val alcance: AlcanceReporte = AlcanceReporte.TODOS,
     val filtro: FiltroReporte = FiltroReporte.TODOS,
-    val todos: List<Reporte> = emptyList(),
+    /** Todos los reportes conocidos por este teléfono (de toda la comunidad). */
+    val lista: List<Reporte> = emptyList(),
 ) {
+    /** Reportes dentro del alcance elegido, antes de filtrar por estado. */
+    val todos: List<Reporte> get() = if (alcance == AlcanceReporte.MIOS) lista.filter { it.autorId == usuarioId } else lista
     val visibles: List<Reporte> get() = todos.filter(filtro::incluye)
     fun conteo(f: FiltroReporte) = todos.count(f::incluye)
 }
 
-class ReportsViewModel(repository: ReportRepository, usuarioId: String, verTodos: Boolean) : ViewModel() {
+class ReportsViewModel(repository: ReportRepository, private val usuarioId: String) : ViewModel() {
+    private val alcance = MutableStateFlow(AlcanceReporte.TODOS)
     private val filtro = MutableStateFlow(FiltroReporte.TODOS)
-    val state: StateFlow<ReportsUiState> = combine(repository.bandeja(usuarioId, verTodos), filtro) { lista, f ->
-        ReportsUiState(cargando = false, filtro = f, todos = lista)
+    val state: StateFlow<ReportsUiState> = combine(repository.bandeja(usuarioId, verTodos = true), alcance, filtro) { lista, a, f ->
+        ReportsUiState(cargando = false, usuarioId = usuarioId, alcance = a, filtro = f, lista = lista)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ReportsUiState())
 
     fun filtrar(f: FiltroReporte) { filtro.value = f }
+    fun cambiarAlcance(a: AlcanceReporte) { alcance.value = a }
 }
 
 /**
- * Bandeja «Reportes» (RF-11/RF-12): el alumno y el maestro ven sus reportes;
- * el administrador ve todos para atenderlos.
+ * Bandeja «Reportes» (RF-11/RF-12): toda la comunidad ve los reportes y su estado (así se
+ * evitan reportes repetidos); alumnos y maestros pueden quedarse con «Mis reportes». El
+ * administrador los atiende desde el detalle.
  */
 @Composable
 fun ReportsScreen(
@@ -109,7 +123,7 @@ fun ReportsScreen(
     onNuevo: () -> Unit,
     onVer: (String) -> Unit,
 ) {
-    val vm = mapitaViewModel(key = "reportes-$usuarioId") { c, _ -> ReportsViewModel(c.reportRepository, usuarioId, esAdministrador) }
+    val vm = mapitaViewModel(key = "reportes-$usuarioId") { c, _ -> ReportsViewModel(c.reportRepository, usuarioId) }
     val state by vm.state.collectAsStateWithLifecycle()
 
     MapitaScreen(
@@ -129,6 +143,15 @@ fun ReportsScreen(
             MapitaLoadingState()
             return@MapitaScreen
         }
+        if (!esAdministrador) {
+            MapitaFilterChipRow(
+                options = AlcanceReporte.entries,
+                selected = state.alcance,
+                onSelect = vm::cambiarAlcance,
+                label = { stringResource(it.etiqueta) },
+                contentPadding = PaddingValues(start = Spacing.lg, end = Spacing.lg, top = Spacing.sm),
+            )
+        }
         MapitaFilterChipRow(
             options = FiltroReporte.entries,
             selected = state.filtro,
@@ -140,8 +163,8 @@ fun ReportsScreen(
         when {
             state.todos.isEmpty() -> MapitaEmptyState(
                 icon = Icons.AutoMirrored.Outlined.FactCheck,
-                title = stringResource(if (esAdministrador) R.string.rep_empty_admin else R.string.rep_empty_user),
-                message = stringResource(if (esAdministrador) R.string.rep_empty_admin_body else R.string.rep_empty_user_body),
+                title = stringResource(if (state.alcance == AlcanceReporte.MIOS) R.string.rep_empty_user else R.string.rep_empty_admin),
+                message = stringResource(if (state.alcance == AlcanceReporte.MIOS) R.string.rep_empty_user_body else R.string.rep_empty_admin_body),
                 actionLabel = stringResource(R.string.rep_new),
                 onAction = onNuevo,
             )
@@ -158,7 +181,16 @@ fun ReportsScreen(
                 modifier = Modifier.fillMaxSize(),
             ) {
                 items(state.visibles, key = { it.id }) { r ->
-                    ReportCard(r, mostrarAutor = esAdministrador, onVer = { onVer(r.id) })
+                    ReportCard(
+                        r,
+                        // Solo el administrador ve quién reportó; los demás distinguen los suyos.
+                        autor = when {
+                            esAdministrador -> r.autorNombre
+                            r.autorId == usuarioId -> stringResource(R.string.rep_by_you)
+                            else -> null
+                        },
+                        onVer = { onVer(r.id) },
+                    )
                 }
             }
         }
@@ -166,7 +198,7 @@ fun ReportsScreen(
 }
 
 @Composable
-private fun ReportCard(r: Reporte, mostrarAutor: Boolean, onVer: () -> Unit) {
+private fun ReportCard(r: Reporte, autor: String?, onVer: () -> Unit) {
     MapitaCard(onClick = onVer) {
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
             ReportThumbnail(r)
@@ -174,7 +206,7 @@ private fun ReportCard(r: Reporte, mostrarAutor: Boolean, onVer: () -> Unit) {
                 Text(stringResource(r.tipo.etiqueta), style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text("${r.area} · ${r.edificioNombre}", style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text(
-                    (if (mostrarAutor) "${r.autorNombre} · " else "") + Formatos.fechaHora(r.creadoEn),
+                    (autor?.let { "$it · " } ?: "") + Formatos.fechaHora(r.creadoEn),
                     style = MaterialTheme.typography.bodySmall,
                     color = MapitaTheme.colors.textSecondary,
                 )

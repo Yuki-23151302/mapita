@@ -116,6 +116,7 @@ private fun EstadoReporte.accion(): Pair<String, ImageVector> = when (this) {
 @Composable
 fun ReportDetailScreen(
     reporteId: String,
+    usuarioId: String?,
     esAdministrador: Boolean,
     onBack: () -> Unit,
     onVerUbicacion: (edificioId: String) -> Unit,
@@ -140,7 +141,7 @@ fun ReportDetailScreen(
                 actionLabel = stringResource(R.string.rep_back_to_list),
                 onAction = onBack,
             )
-            else -> DetailContent(r.getOrThrow(), esAdministrador, onVerUbicacion, onAccion = { accion = it })
+            else -> DetailContent(r.getOrThrow(), usuarioId, esAdministrador, onVerUbicacion, onAccion = { accion = it })
         }
     }
 
@@ -174,6 +175,7 @@ fun ReportDetailScreen(
 @Composable
 private fun DetailContent(
     r: Reporte,
+    usuarioId: String?,
     esAdministrador: Boolean,
     onVerUbicacion: (String) -> Unit,
     onAccion: (EstadoReporte) -> Unit,
@@ -212,7 +214,13 @@ private fun DetailContent(
             }
 
             MapitaCard {
-                Text(stringResource(R.string.repd_reported_by, r.autorNombre), style = MaterialTheme.typography.labelLarge)
+                // El nombre del autor solo lo ven el administrador y el propio autor.
+                val autor = when {
+                    esAdministrador -> r.autorNombre
+                    r.autorId == usuarioId -> stringResource(R.string.rep_by_you)
+                    else -> stringResource(R.string.rep_by_community)
+                }
+                Text(stringResource(R.string.repd_reported_by, autor), style = MaterialTheme.typography.labelLarge)
                 Text(Formatos.fechaHora(r.creadoEn), style = MaterialTheme.typography.bodySmall, color = MapitaTheme.colors.textSecondary)
                 Text(r.descripcion, style = MaterialTheme.typography.bodyLarge)
             }

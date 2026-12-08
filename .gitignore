@@ -21,3 +21,6 @@ ACCESOS.md
 
 # Configuración de Firebase (contiene la API key del proyecto; se comparte en privado)
 app/google-services.json
+
+# Video de recorrido y presentación (pesados, se comparten aparte)
+docs/video/

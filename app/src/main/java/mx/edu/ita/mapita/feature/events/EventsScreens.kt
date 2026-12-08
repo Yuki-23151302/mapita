@@ -22,11 +22,13 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Directions
 import androidx.compose.material.icons.outlined.EventBusy
 import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Today
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -108,13 +110,30 @@ class EventDetailViewModel(repository: EventRepository, id: String) : ViewModel(
 
 // ─────────────────────────────── Cartelera ───────────────────────────────
 
-/** Sección «Eventos» (RF-10): cartelera con filtros por categoría. */
+/**
+ * Sección «Eventos» (RF-10): cartelera con filtros por categoría.
+ * [onNuevo] solo se pasa a roles con GESTIONAR_EVENTOS: muestra el botón para publicar desde aquí.
+ */
 @Composable
-fun EventsScreen(onVerDetalle: (String) -> Unit) {
+fun EventsScreen(onVerDetalle: (String) -> Unit, onNuevo: (() -> Unit)? = null) {
     val vm = mapitaViewModel { c, _ -> EventsViewModel(c.eventRepository) }
     val state by vm.state.collectAsStateWithLifecycle()
 
-    MapitaScreen(title = stringResource(R.string.nav_eventos), contentWindowInsets = WindowInsets.statusBars) {
+    MapitaScreen(
+        title = stringResource(R.string.nav_eventos),
+        contentWindowInsets = WindowInsets.statusBars,
+        floatingActionButton = {
+            if (onNuevo != null) {
+                ExtendedFloatingActionButton(
+                    onClick = onNuevo,
+                    icon = { Icon(Icons.Outlined.Add, contentDescription = null) },
+                    text = { Text(stringResource(R.string.evadm_new)) },
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                )
+            }
+        },
+    ) {
         when {
             state.cargando -> MapitaLoadingState()
             state.total == 0 -> MapitaEmptyState(

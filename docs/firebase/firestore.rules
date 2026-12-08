@@ -11,8 +11,9 @@ rules_version = '2';
 //   invitado       sesión anónima (sin correo): solo lee la cartelera.
 //
 //   eventos/{id}               leen todos los que tengan sesión; solo el administrador escribe.
-//   reportes/{id}              el autor crea el suyo y lo lee; el administrador lee todos y
-//                              cambia el estado (con nota). Nadie los borra desde la app.
+//   reportes/{id}              el autor crea el suyo; toda cuenta institucional los lee (así la
+//                              comunidad ve el seguimiento y evita reportes repetidos); solo el
+//                              administrador cambia el estado (con nota). Nadie los borra desde la app.
 //   valoraciones/{uid}         cada cuenta solo su propia valoración.
 //   clases/{claseId}           estado y salón que publica el maestro; los leen sus alumnos.
 //   asistencias/{id}           el maestro escribe la lista; el alumno solo crea la suya, con
@@ -52,7 +53,7 @@ service cloud.firestore {
     }
 
     match /reportes/{reporteId} {
-      allow read: if esAdmin() || (conCorreo() && resource.data.autorCorreo == correo());
+      allow read: if esAdmin() || conCorreo();
       allow create: if conCorreo()
         && request.resource.data.id == reporteId
         && request.resource.data.autorCorreo == correo()

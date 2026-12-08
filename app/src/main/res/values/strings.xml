@@ -526,6 +526,10 @@
     <string name="rep_empty_filter">Sin reportes «%1$s»</string>
     <string name="rep_empty_filter_body">Prueba con otro filtro.</string>
     <string name="rep_see_all">Ver todos</string>
+    <string name="rep_scope_all">Comunidad</string>
+    <string name="rep_scope_mine">Mis reportes</string>
+    <string name="rep_by_you">Tú</string>
+    <string name="rep_by_community">un integrante de la comunidad</string>
     <string name="rep_pending_send">Pendiente de envío</string>
     <string name="action_view">Ver</string>
     <string name="rep_other_area">Otra área (escribirla)</string>

@@ -32,6 +32,8 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import mx.edu.ita.mapita.core.model.Rol
+import mx.edu.ita.mapita.core.model.Permiso
+import mx.edu.ita.mapita.core.model.tiene
 import mx.edu.ita.mapita.core.notifications.DestinoAviso
 import mx.edu.ita.mapita.feature.clases.student.ExcuseFormScreen
 import mx.edu.ita.mapita.feature.clases.student.RoomChangeOverlay
@@ -264,7 +266,13 @@ fun MainScaffold(
                 }
             }
             composable<EventosRoute> {
-                EventsScreen(onVerDetalle = { nav.navigate(EventoDetalleRoute(it)) { launchSingleTop = true } })
+                EventsScreen(
+                    onVerDetalle = { nav.navigate(EventoDetalleRoute(it)) { launchSingleTop = true } },
+                    // El formulario solo está registrado para el administrador (ver bloque de administración).
+                    onNuevo = if (sesion.rol.tiene(Permiso.GESTIONAR_EVENTOS)) {
+                        { nav.navigate(EventoFormRoute()) { launchSingleTop = true } }
+                    } else null,
+                )
             }
             composable<PerfilRoute> {
                 ProfileScreen(
@@ -313,6 +321,7 @@ fun MainScaffold(
             composable<ReporteDetalleRoute>(enterTransition = { slideIn() }, popExitTransition = { slideOut() }) { entry ->
                 ReportDetailScreen(
                     reporteId = entry.toRoute<ReporteDetalleRoute>().reporteId,
+                    usuarioId = sesion.usuario?.id,
                     esAdministrador = sesion.rol == Rol.ADMINISTRADOR,
                     onBack = { nav.popBackStack() },
                     onVerUbicacion = { verUbicacion(it, null) },

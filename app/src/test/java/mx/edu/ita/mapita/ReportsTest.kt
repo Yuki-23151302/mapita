@@ -7,9 +7,11 @@ import mx.edu.ita.mapita.core.model.Reporte
 import mx.edu.ita.mapita.core.model.Salon
 import mx.edu.ita.mapita.core.model.TipoIncidencia
 import mx.edu.ita.mapita.data.repository.ReportRepository
+import mx.edu.ita.mapita.feature.reports.AlcanceReporte
 import mx.edu.ita.mapita.feature.reports.FiltroReporte
 import mx.edu.ita.mapita.feature.reports.OpcionArea
 import mx.edu.ita.mapita.feature.reports.ReportFormState
+import mx.edu.ita.mapita.feature.reports.ReportsUiState
 import mx.edu.ita.mapita.feature.reports.ReportFormState.Campo
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -56,5 +58,18 @@ class ReportsTest {
         val r = Reporte("r", "a", "A", TipoIncidencia.OTRO, "L-1", "L-1", 0, "x", "y", emptyList(), EstadoReporte.EN_REPARACION, LocalDateTime.now(), true)
         assertTrue(FiltroReporte.EN_REVISION.incluye(r))
         assertFalse(FiltroReporte.PENDIENTES.incluye(r))
+    }
+
+    @Test fun `la bandeja muestra los reportes de todos o solo los propios`() {
+        fun rep(id: String, autor: String, estado: EstadoReporte) =
+            Reporte(id, autor, autor, TipoIncidencia.OTRO, "L-1", "L-1", 0, "x", "y", emptyList(), estado, LocalDateTime.now(), true)
+        val lista = listOf(rep("1", "yo", EstadoReporte.PENDIENTE), rep("2", "otro", EstadoReporte.RESUELTO), rep("3", "otro", EstadoReporte.PENDIENTE))
+        val todos = ReportsUiState(cargando = false, usuarioId = "yo", lista = lista)
+        assertEquals(listOf("1", "2", "3"), todos.visibles.map { it.id })
+        assertEquals(2, todos.conteo(FiltroReporte.PENDIENTES))
+
+        val mios = todos.copy(alcance = AlcanceReporte.MIOS)
+        assertEquals(listOf("1"), mios.visibles.map { it.id })
+        assertEquals(0, mios.conteo(FiltroReporte.RESUELTOS))
     }
 }

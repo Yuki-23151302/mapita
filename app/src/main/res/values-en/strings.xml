@@ -489,6 +489,10 @@
     <string name="rep_empty_filter">No “%1$s” reports</string>
     <string name="rep_empty_filter_body">Try another filter.</string>
     <string name="rep_see_all">See all</string>
+    <string name="rep_scope_all">Community</string>
+    <string name="rep_scope_mine">My reports</string>
+    <string name="rep_by_you">You</string>
+    <string name="rep_by_community">a community member</string>
     <string name="rep_pending_send">Pending upload</string>
     <string name="action_view">View</string>
     <string name="rep_other_area">Other area (type it)</string>

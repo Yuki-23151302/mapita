@@ -489,6 +489,10 @@
     <string name="rep_empty_filter">Aucun signalement « %1$s »</string>
     <string name="rep_empty_filter_body">Essayez un autre filtre.</string>
     <string name="rep_see_all">Tout voir</string>
+    <string name="rep_scope_all">Communauté</string>
+    <string name="rep_scope_mine">Mes signalements</string>
+    <string name="rep_by_you">Vous</string>
+    <string name="rep_by_community">un membre de la communauté</string>
     <string name="rep_pending_send">En attente d\'envoi</string>
     <string name="action_view">Voir</string>
     <string name="rep_other_area">Autre zone (à saisir)</string>
