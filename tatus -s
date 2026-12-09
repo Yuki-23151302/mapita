@@ -1,0 +1,39 @@
+2d0ed22 | Yuki-23151302 <23151302@aguascalientes.tecnm.mx> | Mapa: rutas, eventos con lugar, búsqueda unificada y ubicación
+- Mapa 3D offline con planos por piso, router A* sobre la red peatonal y
+  modelos 3D (campus_etiquetado.geojson, colocacion_assets.csv, modelos/).
+- Como Llegar desde la ficha de ubicacion y desde eventos: abre el mapa,
+  marca el destino y traza la ruta.
+- Origen desde mi ubicacion: usa el GPS y se une a la red por el punto m├ís
+  cercano del camino m├ís cercano (proyeccion sobre el tramo).
+- Eventos con lugar exacto en el mapa (elemento_id, migracion Room 3ÔåÆ4);
+  el admin elige el lugar con un buscador; eventos de prueba siempre proximos.
+- Buscador: categorias Baños, Cafeterias, Carreras, Accesos y Servicios desde
+  las etiquetas del mapa; la barra principal encuentra tambien los salones,
+  laboratorios, oficinas y edificios dibujados, sin duplicados.
+- Pantalla de Creditos y asociados al equipo en Ayuda y contacto.
+- docs/espacios_buscables.md y presentacion de como funciona la app.
+- Pruebas: 71 unitarias.
+
+Co-Authored-By: DDobion <23151271@aguascalientes.tecnm.mx>
+
+f2deb02 | Yuki-23151302 <23151302@aguascalientes.tecnm.mx> | Segundo Commit
+Co-Authored-By: DDobion <23151271@aguascalientes.tecnm.mx>
+
+496f610 | Yuki-23151302 <23151302@aguascalientes.tecnm.mx> | mapITA: primera versión (Etapas 0–3 y 5–10)
+App nativa Android (Kotlin, Jetpack Compose, MVVM) para el Instituto
+Tecnológico de Aguascalientes:
+- Sistema de diseño con tokens y componentes reutilizables; logos vectoriales.
+- Acceso por rol (invitado, alumno, maestro, administrador) con datos
+  locales en Room/DataStore (offline-first).
+- Alumno: horario real, resumen de asistencia, justificantes, cambio de salón.
+- Maestro: estado de clase, pase de lista, justificantes.
+- Reportes de incidencias con seguimiento; envío a Firebase Firestore.
+- Administración: panel, usuarios, eventos y carga del mapa (GeoJSON).
+- Ajustes, notificaciones locales y FCM, búsqueda, ayuda y contacto.
+
+Pendiente: Etapa 4 (mapa 2.5D y rutas A*) en espera del GeoJSON del campus.
+No incluidos en el repositorio: google-services.json, cuentas.properties,
+ACCESOS.md y local.properties.
+
+Co-Authored-By: DDobion <23151271@aguascalientes.tecnm.mx>
+

@@ -52,7 +52,7 @@ docs/              matriz de la rúbrica
 |---|---|---|
 | 0–1 | Proyecto, sistema de diseño, íconos | ✅ |
 | 2–3 | Room, datos de prueba, acceso por rol, invitado | ✅ |
-| 4 | Mapa 3D (MapLibre, sin conexión) con ficha por elemento · rutas y navegación paso a paso | 🟡 Mapa 3D listo; rutas pendientes |
+| 4 | Mapa 3D (MapLibre, sin conexión) con ficha por elemento · rutas y navegación paso a paso | ✅ Mapa 3D listo con rutas pendientes |
 | 5 | Alumno: horario, resumen, justificantes, cambio de salón, eventos | ✅ |
 | 6 | Maestro: estado de clase, pase de lista, cambio de salón, justificantes | ✅ |
 | 7 | Reportes de incidencias con fotos, seguimiento y atención | ✅ |
